@@ -11,6 +11,8 @@
 \graphicspath{{../../../artifacts/entrega2/figuras/}}
 \setlength{\parskip}{4pt}\setlength{\parindent}{0pt}
 \pagestyle{fancy}\fancyhf{}
+\setlength{\headheight}{14pt}
+\addtolength{\topmargin}{-2pt}
 \fancyhead[L]{MINE-4214 · Proyecto Entrega 2}\fancyhead[R]{CupiTaller · Universidad de los Andes}
 \fancyfoot[C]{\thepage}
 \setcounter{secnumdepth}{2}
@@ -33,7 +35,7 @@ Universidad de los Andes · Noviembre de 2026\\[6pt]
 \textbf{Integrantes:} \emph{María Alejandra Pérez Petro}, \emph{Santiago Martinez Novoa}
 \end{center}
 
-\textbf{Resumen.} CupiTaller es el centro de tutorías del curso Introducción a la Programación (IP). Su conocimiento cualitativo está en 58 documentos (dos versiones del programa del curso y 56 presentaciones de clase) y su operación en la bodega de la Entrega 1 (83.894 reservas y 60.024 encuestas, de 2016-20 a 2026-10). Con 26 preguntas medimos dos formas de responder con los documentos: el prompting directo acertó 26, un RAG sobre transcripciones con visión 23 y un RAG sobre la capa de texto de los PDF 18, porque el código de las presentaciones está en capturas de pantalla. El prompting directo cuesta entre 7 y 71 veces más por consulta y ocupa el 10\,\% de la ventana de contexto con un solo semestre, así que elegimos el RAG visual. Ninguna de nueve formas alternativas de fragmentar supera a la página, y con un millón de vectores HNSW busca en 1,4 ms frente a 286 ms sin índice. Cuando el corpus mezcla el programa de 2020-20 con el vigente, un RAG sin etiquetas responde con la regla antigua en 3 de 6 preguntas; un filtro de vigencia lo corrige. Un solo agente híbrido atiende los tres requerimientos con cinco herramientas sobre los documentos, la bodega y las reservas del día. Muestra, por ejemplo, que las tutorías grupales que anuncia el programa de 2020-20 no registran reservas después de 2021-20, y preparó las 37 tutorías de un día real en 4,5 minutos, con 106 temas dentro del nivel del curso. Los comentarios de las encuestas no salen del equipo: los lee un modelo abierto local, Qwen3-30B.
+\textbf{Resumen.} CupiTaller necesita consultar el contenido autorizado del curso Introducción a la Programación (IP) y contrastar sus reglas con la operación del servicio. Integramos 58 documentos con la bodega de la Entrega 1, que contiene 83.894 reservas y 60.024 encuestas. En un banco de 26 preguntas, el prompting directo obtuvo 26 respuestas correctas; la generación aumentada por recuperación (RAG) obtuvo 23 con transcripciones visuales y 18 con la capa de texto de los PDF. La transcripción recuperó código incluido en imágenes que la extracción de texto omitía. Elegimos RAG visual para las consultas frecuentes por su menor contexto de entrada y sus filtros de vigencia, y reservamos el prompting directo para consultas de conjunto. En seis preguntas sobre reglas que cambiaron, el RAG sin etiquetas dio tres respuestas desactualizadas; el filtro de vigencia evitó esos errores. Un agente híbrido consulta los documentos, la bodega y las reservas mediante cinco herramientas; un modelo local extrae temas de los comentarios. En una prueba retrospectiva con las 38 reservas de un día, generó 105 recomendaciones de presentaciones dentro del nivel indicado. Esta comprobación de nivel no valida su pertinencia pedagógica, que requiere revisión por monitores.
 
 \tableofcontents
 \bigskip
@@ -42,9 +44,11 @@ Universidad de los Andes · Noviembre de 2026\\[6pt]
 
 \subsection{Dominio de negocio}
 
-El dominio es la \textbf{gestión del servicio de tutorías de CupiTaller}, del Departamento de Ingeniería de Sistemas y Computación de la Universidad de los Andes. En CupiTaller, monitores atienden con cita previa a estudiantes de IP y de otros cursos de programación. La Entrega 1 modeló la operación del servicio: reservas, estados, encuestas previas y de satisfacción, exportadas de la plataforma Bookeau en archivos csv por semestre.
+El dominio es la gestión del servicio de tutorías de CupiTaller, del Departamento de Ingeniería de Sistemas y Computación de la Universidad de los Andes. Los monitores atienden con cita previa a estudiantes de IP y de otros cursos de programación. La Entrega 1 modeló las reservas, sus estados y las encuestas previas y de satisfacción, exportadas de Bookeau en archivos Excel por período.
 
 La Entrega 2 suma los documentos del curso de IP. El \textbf{programa del curso} fija qué puede y qué no puede hacer un tutor, cómo se evalúa cada nivel y qué contenido puede usar un estudiante; las \textbf{presentaciones de clase} definen qué se ha enseñado hasta cada nivel.
+
+Los requerimientos 1 y 2 cubren los dos casos solicitados en el enunciado: consulta documental y análisis combinado con la bodega. El requerimiento 3 amplía la solución a la preparación de tutorías individuales.
 
 
 \subsection{Fuentes de datos}
@@ -71,11 +75,11 @@ Cada documento se etiqueta en un catálogo (\cod{data/plata/documentos/catalogo\
 
 \subsubsection{Fuentes estructuradas: la bodega Gold de la Entrega 1}
 
-La Entrega 1 construyó un \emph{lakehouse} por capas a partir de las exportaciones de Bookeau (2016-20 a 2026-10). \textbf{Bronze} guarda sin modificar los 144 libros de Excel: reservas, cuatro encuestas (previas y de satisfacción, Normal y Express) y los reportes de horarios, 148.348 filas en total. \textbf{Silver} los limpia con reglas mecánicas y documentadas, sin eliminar filas ni imputar respuestas: nombres de columna canónicos, fechas en ISO 8601, programas normalizados, banderas de calidad y trazabilidad a archivo, hoja y fila de origen. \textbf{Gold} aplica las reglas de negocio acordadas con la coordinación (R01 a R07) y carga un modelo dimensional de Kimball en SQLite. Esta entrega usa Gold sin cambiarlo.
+La Entrega 1 construyó un \emph{lakehouse} por capas a partir de las exportaciones de Bookeau (2016-20 a 2026-10). \textbf{Bronze} guarda sin modificar los 144 libros de Excel: reservas, cuatro encuestas (previas y de satisfacción, Normal y Express) y los reportes de horarios, 148.348 filas en total. \textbf{Silver} los limpia con reglas mecánicas y documentadas, sin eliminar filas ni imputar respuestas: nombres de columna canónicos, fechas en ISO 8601, programas normalizados, banderas de calidad y trazabilidad a archivo, hoja y fila de origen. \textbf{Gold} aplica las reglas de negocio acordadas con la coordinación (R01 a R07) y carga un modelo dimensional de Kimball en SQLite. Esta entrega le agrega a Gold una dimensión, \cod{dim\_estudiante}, que R3 necesita para unir una reserva con las encuestas anteriores del mismo estudiante. Es seudónima: guarda solo una llave subrogada, numerada por el hash del código para no revelar su orden, y no tiene nombre, correo ni código. Silver conserva el código; Gold no lo copia.
 
 \begin{figure}[H]\centering
 \includegraphics[width=\textwidth]{modelo_dimensional.pdf}
-\caption{Modelo dimensional de la capa Gold: cuatro tablas de hechos y diez dimensiones, con sus llaves, medidas y jerarquías. Cada rol de la fecha en la reserva (inicio, fin y llegada) es una relación propia con \cod{dim\_fecha}.}
+\caption{Modelo dimensional de la capa Gold: cuatro tablas de hechos y once dimensiones, con sus llaves, medidas y jerarquías. Cada rol de la fecha en la reserva (inicio, fin y llegada) es una relación propia con \cod{dim\_fecha}.}
 \label{fig:modelo_gold}
 \end{figure}
 
@@ -94,7 +98,7 @@ El modelo tiene \textbf{cuatro tablas de hechos}, cada una con su grano:
 \end{tabularx}
 \end{table}
 
-Las \textbf{diez dimensiones} son fecha (con tres roles: inicio, fin y llegada), hora, período, día de la semana, servicio, modalidad, estado, programa, tipo de encuesta y pregunta. Fecha, período, hora, servicio, modalidad, estado y programa son \emph{conformadas}: significan lo mismo en reservas y encuestas, y período y hora unen además la oferta. Por eso una misma consulta puede cruzar la demanda, la satisfacción y la capacidad de una franja. Las reglas que más pesan en esta entrega son R03, que deja en Gold solo las reservas de tutoría (Normal, Express y Normal pico; 86.562 en Silver, 83.894 en Gold), y R04, R06 y R07, que agrupan los estados en Atendida, No asistió, Cancelada, Cola y Cola a reserva. Los controles de la Entrega 1 (integridad referencial, unicidad de los granos y conciliación Silver = Gold + excluidas) se mantienen.
+Las \textbf{once dimensiones} son fecha (con tres roles: inicio, fin y llegada), hora, período, día de la semana, servicio, modalidad, estado, programa, estudiante, tipo de encuesta y pregunta. Fecha, período, hora, servicio, modalidad, estado y programa son \emph{conformadas}: significan lo mismo en reservas y encuestas, y período y hora unen además la oferta. Por eso una misma consulta puede cruzar la demanda, la satisfacción y la capacidad de una franja. Las reglas que más pesan en esta entrega son R03, que deja en Gold solo las reservas de tutoría (Normal, Express y Normal pico; 86.562 en Silver, 83.894 en Gold), y R04, R06 y R07, que agrupan los estados en Atendida, No asistió, Cancelada, Cola y Cola a reserva. Los controles de la Entrega 1 (integridad referencial, unicidad de los granos y conciliación Silver = Gold + excluidas) se mantienen: al reconstruir Gold con la nueva dimensión, las cuatro tablas de hechos conservan sus filas. El manejo histórico de las dimensiones es el de la Entrega 1 (sección 4.6 de ese informe); \cod{dim\_estudiante} no tiene atributos que cambien, así que no requiere historia.
 
 \textbf{Indicadores que complementan los documentos.} El Requerimiento 2 usa los indicadores de la Entrega 1 y dos nuevos que salen de las mismas tablas:
 
@@ -116,6 +120,65 @@ Tipos de horario por período (nuevo) & Reservas por tipo de horario, incluidos 
 
 El indicador de tipos de horario es el único que no sale de Gold: R03 excluye los tipos descontinuados (grupales, por ejemplo), y son justo la evidencia que necesita el requerimiento. Por eso se agregó \cod{agg\_tipos\_de\_horario}, que cuenta en Silver las 86.562 reservas por período, tipo de horario y estado, sin datos personales. La bodega del agente suma también \cod{agg\_oferta\_periodo}, con la capacidad y la ocupación de cada semestre, y reproduce las cifras de la Entrega 1.
 
+
+\subsection{Ecosistema de analítica}
+\label{sec:ecosistema}
+
+La Entrega 2 conserva el \emph{lakehouse} de la Entrega 1 y le suma una segunda ruta para los documentos. Las dos rutas llegan a un mismo agente, que es la herramienta con la que consultan los tres roles.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[
+  node distance=0.3cm and 0.36cm,
+  c/.style={caja, text width=1.8cm, minimum height=1.1cm, font=\scriptsize},
+  d/.style={dato, text width=1.8cm, minimum height=1.1cm, font=\scriptsize},
+  m/.style={modelo, text width=1.8cm, minimum height=1.1cm, font=\scriptsize},
+  capa/.style={font=\scriptsize\bfseries, text=black!60, anchor=south}]
+% Ruta estructurada (Entrega 1)
+\node[d] (bk) {Bookeau\\144 Excel};
+\node[c, right=of bk] (br) {Bronze\\sin modificar};
+\node[c, right=of br] (sl) {Silver\\limpieza y linaje};
+\node[d, right=of sl] (gd) {Gold\\modelo dimensional (R01--R07)};
+\node[c, right=of gd] (vs) {Vistas y agregados de solo lectura};
+% Ruta de documentos (Entrega 2)
+\node[d, below=2.9cm of bk] (dc) {58 documentos PDF y PPTX};
+\node[c, right=of dc] (ca) {Catálogo: semestre, vigencia, nivel};
+\node[m, right=of ca] (tr) {Transcripción con visión};
+\node[c, right=of tr] (em) {Fragmentos y embeddings e5};
+\node[d, right=of em] (pv) {pgvector, índice HNSW};
+% Lectura local de comentarios
+\node[m, below=0.85cm of gd, text width=2.2cm] (qw) {Qwen3-30B local: temas de los comentarios};
+% Servicio y usuarios
+\node[m, right=0.5cm of vs, yshift=-2.05cm, text width=1.7cm, minimum height=2.4cm] (ag) {Agente híbrido\\gpt-6-luna\\5 herramientas};
+\node[c, right=0.45cm of ag, yshift=1.25cm, text width=1.9cm] (u2) {Coordinación (R2)};
+\node[c, right=0.45cm of ag, text width=1.9cm] (u1) {Profesores (R1)};
+\node[c, right=0.45cm of ag, yshift=-1.25cm, text width=1.9cm] (u3) {Monitores (R3)};
+\draw[flecha] (bk)--(br); \draw[flecha] (br)--(sl); \draw[flecha] (sl)--(gd); \draw[flecha] (gd)--(vs);
+\draw[flecha] (dc)--(ca); \draw[flecha] (ca)--(tr); \draw[flecha] (tr)--(em); \draw[flecha] (em)--(pv);
+\draw[flecha] (gd.south) -- (qw.north);
+\draw[flecha] (vs.east) -- (ag.north west);
+\draw[flecha] (qw.east) -- (ag.west);
+\draw[flecha] (pv.east) -- (ag.south west);
+\draw[flecha, {Stealth[length=5pt]}-{Stealth[length=5pt]}] (ag.east) -- (u1.west);
+\draw[flecha, {Stealth[length=5pt]}-{Stealth[length=5pt]}] (ag.east) -- (u2.west);
+\draw[flecha, {Stealth[length=5pt]}-{Stealth[length=5pt]}] (ag.east) -- (u3.west);
+\node[capa] at ([yshift=0.15cm]bk.north) {Fuentes};
+\node[capa] at ([yshift=0.15cm]sl.north) {Almacenamiento y procesamiento};
+\node[capa] at ([yshift=0.15cm]ag |- bk.north) {Servicio};
+\node[capa] at ([yshift=0.15cm]u1 |- bk.north) {Usuarios};
+\node[nota, anchor=north west] at ([yshift=-0.08cm]dc.south west) {Documentos sin versionar (bronce) $\rightarrow$ páginas y transcripciones (plata) $\rightarrow$ base vectorial (oro). Orquesta \cod{src/main.py}.};
+\end{tikzpicture}
+\caption{Ecosistema de analítica de la Entrega 2. Arriba, la ruta de la Entrega 1; abajo, la de los documentos. En azul, los pasos que usan un modelo de lenguaje.}
+\label{fig:ecosistema}
+\end{figure}
+
+\begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+\item \textbf{Bookeau y el \emph{lakehouse}} (Entrega 1). Bronze guarda los Excel sin cambios, Silver los limpia con linaje a la fila de origen y Gold aplica las reglas de negocio en el modelo dimensional. El agente lee Gold a través de vistas y agregados de solo lectura, sin texto libre; \cod{dim\_estudiante} une cada reserva con las encuestas anteriores del mismo estudiante sin identificarlo.
+\item \textbf{Catálogo de documentos.} Es el metadato de cada documento: semestre, vigencia, nivel y tipo. Sobre él actúan el filtro de vigencia y el de nivel.
+\item \textbf{Transcripción con visión.} Convierte cada página en Markdown, incluido el código de las capturas, una sola vez por documento.
+\item \textbf{Base vectorial.} Postgres con pgvector guarda los fragmentos y sus embeddings, que \cod{multilingual-\allowbreak{}e5-\allowbreak{}small} calcula en el equipo; el índice HNSW mantiene la búsqueda en milisegundos (sección~\ref{sec:indices}).
+\item \textbf{Modelo local.} Qwen3-30B en Ollama lee del Gold completo los comentarios de las encuestas y devuelve solo los temas que mencionan; es el único componente que ve texto libre de estudiantes.
+\item \textbf{Agente híbrido.} \cod{gpt-6-luna} con cinco herramientas sobre las tres rutas (sección~\ref{sec:agente}). Es la herramienta de consulta de los tres roles: cada uno pregunta en lenguaje natural y recibe la respuesta con sus fuentes.
+\end{itemize}
 
 \subsection{Requerimiento 1 · Contenido por nivel y su evolución (solo documentos)}
 
@@ -152,8 +215,8 @@ La unión de las dos fuentes produce hallazgos que ninguna da sola. Cuatro ejemp
 
 \begin{itemize}[leftmargin=1.5em,itemsep=2pt]
 \item El programa de 2020-20 anuncia tutorías «individuales, grupales y express». La bodega registra la última reserva grupal en 2021-20. El documento está desactualizado, y un asistente que lo cite informa mal al estudiante.
-\item El programa vigente dice que los tutores «no solucionan una tarea, quiz o proyecto». En las encuestas, el 52\,\% de los estudiantes dice que dedicó la mayor parte de la tutoría a «resolver un problema en mi proyecto» (10.236 de 19.672 respuestas). La regla y el uso real del servicio están en tensión, y la coordinación debe decidir cómo formar a los tutores para ese caso.
-\item El programa organiza el curso en cuatro niveles, cada uno con un proyecto y un examen. Las reservas de IP llegan en cuatro olas por semestre que caen después de cada pico. La oferta de tutores se puede planear con el calendario de niveles.
+\item El programa vigente dice que los tutores «no solucionan una tarea, quiz o proyecto». Resolver un problema del proyecto representa el 52\,\% de las respuestas sobre el uso de la tutoría (10.236 de 19.672). La encuesta no identifica quién resolvió el problema; orienta la formación de los tutores, pero no demuestra un incumplimiento.
+\item El programa organiza el curso en cuatro niveles, cada uno con un proyecto y un examen. Las reservas de IP presentan cuatro picos por semestre. Su relación con las evaluaciones debe contrastarse con el calendario académico antes de usarla para planear la oferta.
 \item La capacidad no siguió a la demanda: 2.616 cupos tanto en 2025-20 como en 2026-10, con ocupación de 54 y 55\,\%. En 2026-10 la lista de espera se concentra en los miércoles: a las 14:00 hubo 8 solicitudes con 44 de 55 cupos reservados. Ningún documento del corpus fija una regla de cupos, así que la decisión de reasignarlos es de la coordinación y estos datos le dicen dónde.
 \end{itemize}
 
@@ -165,10 +228,10 @@ La unión de las dos fuentes produce hallazgos que ninguna da sola. Cuatro ejemp
 \toprule
 \textbf{Elemento} & \textbf{Definición} \\
 \midrule
-Decisión que apoya & Qué temas preparar para la siguiente tutoría con un estudiante, sin salirse del contenido autorizado. Ejemplo: «Mañana tengo tutoría con Pepito y el curso va en el Nivel 2. ¿Qué temas preparo?». La respuesta exige mirar la reserva (para qué viene), lo que el estudiante escribió en tutorías anteriores y lo que cubre su nivel. \\
-Rol beneficiado & \textbf{Monitores de CupiTaller}, antes de su turno. Hoy llegan sin saber para qué viene el estudiante ni qué le costó en tutorías anteriores. \\
+Decisión que apoya & Qué temas preparar para la siguiente tutoría con un estudiante, sin salirse del contenido autorizado. Ejemplo: «Mañana tengo la tutoría de las 10:00 y el curso va en el Nivel 2. ¿Qué temas preparo?». La respuesta exige mirar la reserva (para qué viene), lo que su estudiante escribió en tutorías anteriores y lo que cubre su nivel. El monitor no necesita saber quién es. \\
+Rol beneficiado & \textbf{Monitores de CupiTaller}, antes de su turno: necesitan reunir el propósito de la reserva y las dificultades mencionadas en tutorías anteriores. \\
 Preguntas & ¿Para qué reservó? ¿Qué dijo en sus encuestas anteriores sobre el curso y la tutoría, y cómo calificó su comprensión del tema? ¿Qué presentaciones ya vio en el nivel en que va el curso? ¿Qué de lo que pide aún no se ha enseñado? \\
-Fuentes & Bodega (Silver): reservas del día, encuesta previa (propósito de la reserva) y las 5 encuestas de satisfacción anteriores del mismo estudiante. Documentos: catálogo de presentaciones vigentes por nivel y la colección visual, filtrada al nivel del curso. \\
+Fuentes & Bodega Gold: reservas del día, encuesta previa (propósito de la reserva) y hasta 5 encuestas de satisfacción anteriores del mismo estudiante, unidas por \cod{dim\_estudiante}. Documentos: catálogo de presentaciones vigentes por nivel y colección visual, filtrada hasta el nivel indicado. \\
 Por qué es híbrido & Ninguna fuente sola responde. La bodega sabe quién viene y qué escribió, pero no qué cubre cada nivel; los documentos saben qué cubre cada nivel, pero no quién viene. La restricción es incremental: un tema del Nivel 3 no se puede proponer a un estudiante de Nivel 2 aunque lo pida. \\
 Restricción de privacidad & Los comentarios de las encuestas son texto libre que nombra a estudiantes y tutores y no pueden salir de la Universidad. Los lee un modelo abierto que corre en el equipo (sección~\ref{sec:abierto}); al agente solo le llegan los temas que menciona cada estudiante (sección~\ref{sec:agente}). \\
 \bottomrule
@@ -212,7 +275,7 @@ Restricción de privacidad & Los comentarios de las encuestas son texto libre qu
 
 \textbf{Enfoque 1, prompting directo} (\cod{src/entrega2/enfoques.py}, \cod{responder\_directo}). El prompt lleva los 45 documentos vigentes completos, página por página, cada uno con un encabezado que indica título, nivel, semestre y vigencia. Son 52.607 palabras y 103.160 tokens por consulta. Los documentos van antes de la pregunta y terminan en un punto de corte de caché, para que las consultas siguientes lean ese prefijo de la caché del proveedor.
 
-\textbf{Enfoque 2, RAG} (\cod{src/entrega2/indexar.py}, \cod{src/entrega2/base\_vectorial.py}, \cod{responder\_rag}). La base vectorial es Postgres 18 con pgvector, con el esquema del laboratorio del curso y dos cambios: el semestre, la vigencia y el nivel son columnas del documento, y cada fragmento pertenece a una colección. La unidad de chunking es la página, porque una diapositiva desarrolla una idea; solo se parten las páginas de más de 200 palabras, entre líneas para no romper el código. La sección~\ref{sec:chunking} compara esta elección con otras nueve. Los embeddings son de \cod{multilingual-e5-small} (384 dimensiones, se ejecuta en local) y la búsqueda usa distancia coseno sobre un índice HNSW. La consulta recupera los 5 fragmentos más parecidos y el modelo responde solo con ellos.
+\textbf{Enfoque 2, RAG} (\cod{src/entrega2/indexar.py}, \cod{src/entrega2/base\_vectorial.py}, \cod{responder\_rag}). La base vectorial es Postgres 18 con pgvector, con el esquema del laboratorio del curso y dos cambios: el semestre, la vigencia y el nivel son columnas del documento, y cada fragmento pertenece a una colección. La fragmentación (\emph{chunking}) toma la página como unidad para conservar el contexto de cada diapositiva; solo se parten las páginas de más de 200 palabras, entre líneas para no romper el código. La sección~\ref{sec:chunking} compara esta elección con otras nueve. Los vectores de representación (\emph{embeddings}) se calculan localmente con \cod{multilingual-e5-small}, de 384 dimensiones~\cite{e5}. La búsqueda usa distancia coseno y un índice de vecinos aproximados HNSW (\emph{Hierarchical Navigable Small World}) en pgvector~\cite{pgvector}. La consulta recupera los 5 fragmentos más parecidos y el modelo responde solo con ellos.
 
 Los dos enfoques usan \cod{gpt-6-luna} sin razonamiento, como el laboratorio del curso, y las mismas instrucciones: responder solo con las fuentes, citar, y decir «No hay información suficiente en las fuentes» cuando no alcancen.
 
@@ -232,9 +295,9 @@ Para medir el efecto de la ingesta hay dos colecciones sobre los mismos document
 
 \subsection{Evaluación}
 
-Un banco de \textbf{26 preguntas} con respuesta esperada y página de origen (\cod{data/\allowbreak{}bronce/\allowbreak{}evaluacion/\allowbreak{}preguntas.json}) cubre cinco tipos: 7 sobre el programa, 5 sobre contenido que está en el texto de una diapositiva, 6 sobre contenido que solo está en una imagen, 4 sobre el nivel en que se enseña un tema y 4 que el corpus no responde. Tres sistemas responden cada pregunta una vez con los documentos vigentes: prompting directo, RAG de texto y RAG visual.
+Un banco de \textbf{26 preguntas} con respuesta esperada y página de origen (\cod{data/\allowbreak{}bronce/\allowbreak{}evaluacion/\allowbreak{}preguntas.json}) cubre cinco tipos: 7 sobre el programa, 5 sobre contenido que está en el texto de una diapositiva, 6 sobre contenido que solo está en una imagen, 4 sobre el nivel en que se enseña un tema y 4 que el corpus no responde. En la corrida final, tres sistemas responden cada pregunta una vez con los documentos vigentes: prompting directo, RAG de texto y RAG visual.
 
-Un modelo distinto del generador, \cod{gpt-6-sol}, califica cada respuesta contra la esperada como correcta, parcial o incorrecta, y marca si afirma un hecho que contradice lo esperado (\cod{src/entrega2/juez.py}). Revisamos a mano todos los veredictos distintos de «correcta». Una primera corrida mostró que cuatro respuestas esperadas pedían más de lo que preguntaba la pregunta; las ajustamos y volvimos a responder y a calificar todo.
+Un modelo distinto del generador, \cod{gpt-6-sol}, califica cada respuesta contra la esperada como correcta, parcial o incorrecta, y marca como alucinación un hecho que contradice la respuesta esperada o que no puede sustentarse con la información disponible (\cod{src/entrega2/juez.py}). Revisamos a mano todos los veredictos distintos de «correcta». Una primera corrida mostró que cuatro respuestas esperadas pedían más de lo que preguntaba la pregunta; las ajustamos y volvimos a responder y a calificar todo.
 
 \subsection{Resultados}
 
@@ -254,7 +317,7 @@ Costo por 1.000 consultas, sin caché (USD) & 10,34 & 0,13 & 0,14 \\
 Costo por 1.000 consultas, caché caliente (USD) & 1,06 & 0,13 & 0,14 \\
 \bottomrule
 \end{tabular}
-\caption{Resultados sobre las 26 preguntas. Precio de lista de \cod{gpt-6-luna}: US\$\,0,10 por millón de tokens de entrada, 0,01 leídos de caché y 0,50 de salida.}
+\caption{Resultados sobre las 26 preguntas. Costos estimados con las tarifas configuradas: US\$\,0,10 por millón de tokens de entrada, 0,01 de lectura de caché y 0,50 de salida~\cite{luna}. La escritura de caché cuesta 0,125 por millón y no se incluye en el escenario de caché caliente.}
 \label{tab:resultados}
 \end{table}
 
@@ -264,11 +327,11 @@ Costo por 1.000 consultas, caché caliente (USD) & 1,06 & 0,13 & 0,14 \\
 \label{fig:exactitud}
 \end{figure}
 
-\textbf{La ingesta pesa más que el enfoque.} El RAG de texto no acertó ninguna de las 6 preguntas cuyo contenido está en una imagen; el RAG visual acertó 5. En las dos colecciones la página esperada estuvo entre los 5 fragmentos en 21 de 22 preguntas: el RAG de texto encuentra la página correcta, pero el fragmento no contiene el código. En sus seis respuestas incorrectas dijo que no había información suficiente.
+\textbf{La transcripción visual recupera contenido ausente en la capa de texto.} El RAG de texto no acertó ninguna de las 6 preguntas cuyo contenido está en una imagen; el RAG visual acertó 5. En las dos colecciones la página esperada estuvo entre los 5 fragmentos en 21 de 22 preguntas: el RAG de texto encuentra la página correcta, pero el fragmento no contiene el código. En sus seis respuestas incorrectas dijo que no había información suficiente.
 
-\textbf{El prompting directo acertó las 26.} Con todo el corpus a la vista responde las dos preguntas que el RAG visual no pudo. La primera pide las librerías que presenta la introducción a librerías del Nivel 4: cada librería está en una diapositiva distinta, casi sin texto, y los 5 fragmentos no las reúnen. La segunda pregunta si un estudiante de Nivel 2 ya vio ciclos: el RAG recuperó las diapositivas de \cod{while} y \cod{for}, pero con 5 fragmentos no puede afirmar que algo \emph{no} se enseña antes.
+\textbf{El prompting directo acertó las 26.} Con el corpus vigente completo respondió las dos preguntas que el RAG visual calificó como incorrectas; este último obtuvo además una respuesta parcial. La primera pide las librerías que presenta la introducción a librerías del Nivel 4: cada librería está en una diapositiva distinta, casi sin texto, y los 5 fragmentos no las reúnen. La segunda pregunta si un estudiante de Nivel 2 ya vio ciclos: el RAG recuperó las diapositivas de \cod{while} y \cod{for}, pero con 5 fragmentos no puede afirmar que algo \emph{no} se enseña antes.
 
-\textbf{Ningún sistema inventó.} Los tres se abstuvieron en las 4 preguntas sin respuesta en el corpus, y ningún veredicto marcó un hecho inventado. El RAG falla por omisión: se abstiene cuando la evidencia no llegó al contexto.
+\textbf{No se detectaron alucinaciones en esta evaluación.} Los tres sistemas se abstuvieron en las cuatro preguntas sin respuesta en el corpus, y el juez no marcó alucinaciones. Los errores del RAG fueron principalmente omisiones: la respuesta se abstuvo cuando faltó evidencia en el contexto. Este resultado se limita al banco evaluado y no demuestra ausencia de alucinaciones en otras consultas.
 
 \begin{figure}[H]\centering
 \includegraphics[width=\textwidth]{costo_y_latencia.pdf}
@@ -276,11 +339,11 @@ Costo por 1.000 consultas, caché caliente (USD) & 1,06 & 0,13 & 0,14 \\
 \label{fig:costo}
 \end{figure}
 
-\textbf{El costo del prompting directo depende de la caché.} Sin caché, cada consulta paga los 103.160 tokens: US\$\,0,0103, 71 veces el RAG visual. La caché del proveedor no se activó sola: en el modo por defecto el punto de corte queda al final del mensaje, después de la pregunta, y como la pregunta cambia en cada llamada el prefijo nunca se reutiliza (1 lectura de caché en 35 llamadas). Con un punto de corte explícito al final de los documentos, la primera consulta paga la escritura (US\$\,0,0129) y las siguientes, durante 30 minutos, leen el prefijo a una décima del precio: US\$\,0,0011, 7 veces el RAG visual.
+\textbf{El costo del prompting directo depende de la caché.} Sin caché, cada consulta paga los 103.160 tokens: US\$\,0,0103, 71 veces el RAG visual. La caché del proveedor no se activó sola: en el modo por defecto el punto de corte queda al final del mensaje, después de la pregunta, y el prefijo casi no se reutilizó al cambiar la pregunta (1 lectura de caché en 35 llamadas). Con un punto de corte explícito al final de los documentos, la primera consulta paga la escritura (US\$\,0,0129) y las siguientes, durante 30 minutos, leen el prefijo a una décima del precio: US\$\,0,0011, 7 veces el RAG visual.
 
 \textbf{La latencia es parecida.} La mediana fue 1,44 s para el prompting directo con caché (1,9 s sin caché) y 1,1 s para el RAG. La búsqueda vectorial tomó 0,03 s; casi todo el tiempo es la generación.
 
-\textbf{Límites de la medición.} Son 26 preguntas y una sola corrida por sistema: una pregunta equivale a 3,8 puntos porcentuales, y en la primera corrida el prompting directo se abstuvo en la pregunta de las librerías, que en la segunda acertó. Las preguntas las escribió el equipo conociendo el corpus. Los precios vienen de rastreadores de precios que citan la página oficial de OpenAI, consultados el 24 de noviembre de 2026.
+\textbf{Límites de la medición.} La tabla presenta una corrida final de 26 preguntas por sistema: una respuesta equivale a 3,8 puntos porcentuales. Hubo una corrida preliminar y ajustes al banco; por tanto, no es una evaluación independiente del desarrollo. En la primera corrida, el prompting directo se abstuvo en la pregunta sobre librerías, que respondió correctamente en la segunda. El equipo redactó las preguntas conociendo el corpus. Los costos se estimaron con las tarifas registradas en \cod{src/entrega2/config.py}, contrastadas con la documentación oficial~\cite{precios}; no incluyen infraestructura, electricidad ni trabajo del equipo.
 
 \subsection{Experimentos de fragmentación}
 \label{sec:chunking}
@@ -310,16 +373,16 @@ Semántica, tamaño variable & 362 & 0 & 1.504 & 79,5 & 50,5 & 22 \\
 \label{tab:chunking}
 \end{table}
 
-\textbf{Ninguna variante supera a producción de forma significativa.} En recuperación la mejor (ventana fija de 512 tokens) gana 4 puntos, con $p = 0{,}29$; ninguna diferencia baja de $p = 0{,}21$. En respuestas, la mejor (página con la siguiente) acierta 24 contra 22, con $p = 0{,}5$. Las diferencias de respuesta son del tamaño del ruido: repetimos la generación y la calificación tres veces para cuatro variantes (\cod{src/entrega2/exp\_chunking\_ruido.py}) y producción sacó 23, 24 y 23 correctas, la de 450 tokens 24, 23 y 22, la fija de 256 con solape 23, 24 y 23, y la de página con la siguiente 24, 24 y 23. Una o dos preguntas de diferencia entre variantes no distinguen nada.
+\textbf{No se detectó una mejora estadísticamente significativa frente a la fragmentación usada.} En recuperación, la ventana fija de 512 tokens obtuvo 4 puntos porcentuales más ($p = 0{,}29$); ninguna comparación tuvo $p < 0{,}21$. En respuestas, la página junto con la siguiente obtuvo 24 aciertos frente a 22 ($p = 0{,}5$). Estas pruebas no establecen equivalencia entre variantes. Al repetir tres veces la generación y la calificación de cuatro variantes (\cod{src/entrega2/exp\_chunking\_ruido.py}), los aciertos fueron 23, 24 y 23 para producción; 24, 23 y 22 para 450 tokens; 23, 24 y 23 para 256 tokens con solape; y 24, 24 y 23 para página con la siguiente. La variación entre corridas impide atribuir con confianza diferencias de una o dos respuestas a la fragmentación.
 
 \textbf{El solape y los fragmentos grandes cuestan contexto.} Las variantes que más recuperan son las que dan más texto al modelo: 512 tokens y página con la siguiente envían 1,9 a 2,4 veces los tokens de producción. Además, la de página con la siguiente deja 92 fragmentos por encima del límite de 512 tokens de e5, que el modelo de embeddings corta sin aviso. Las ventanas fijas cortan diapositivas a la mitad: la de 256 tokens pierde 7,5 puntos en R@1 frente a producción.
 
-\textbf{Recomendación.} Mantener la página como unidad y partirla por tokens del modelo de embeddings (450) en lugar de por palabras. Rinde lo mismo, envía el mismo contexto y elimina los 12 fragmentos que hoy se truncan. El banco manual no discrimina: sus 22 preguntas con página de origen aciertan entre 95 y 100\,\% en todas las variantes.
+\textbf{Recomendación.} Mantener la página como unidad y dividirla por tokens del modelo de embeddings (450) en lugar de por palabras. Esta variante obtuvo resultados cercanos a los de producción y eliminó los 12 fragmentos que excedían el límite de e5. Es una mejora propuesta: la implementación evaluada sigue usando 200 palabras. El banco manual discrimina poco la recuperación, pues las 22 preguntas con página de origen alcanzaron entre 95 y 100\,\% en todas las variantes.
 
 \subsection{Latencia con y sin índice}
 \label{sec:indices}
 
-El corpus tiene 753 fragmentos; con tan pocos, el índice no importa. Para ver cuándo importa medimos la búsqueda de los 5 vecinos en Postgres con pgvector 0.8 sobre conjuntos de 10 mil, 100 mil y 1 millón de vectores (\cod{src/entrega2/exp\_indices.py}). Los conjuntos grandes repiten los vectores reales con ruido gaussiano, para conservar su distribución. Cada configuración responde 200 consultas; el recall@5 es la fracción de los 5 vecinos exactos que devuelve.
+La colección visual tiene 753 fragmentos. Para medir cómo cambia la latencia al ampliar la colección, evaluamos la búsqueda de los 5 vecinos en Postgres con pgvector 0.8 sobre conjuntos de 10 mil, 100 mil y 1 millón de vectores (\cod{src/entrega2/exp\_indices.py}). Los conjuntos grandes repiten los vectores reales con ruido gaussiano, para aproximar su estructura, sin representar un corpus documental nuevo. Cada configuración responde 200 consultas; el recall@5 es la fracción de los 5 vecinos exactos que devuelve.
 
 \begin{table}[H]\small\renewcommand{\arraystretch}{1.12}\centering
 \begin{tabular}{lrrrrrrrr}
@@ -341,9 +404,9 @@ HNSW binario + re-ranqueo de 40 & 0,22 & 0,47 & 0,32 & 0,47 & 0,38 & 0,47 & 0,85
 \label{tab:indices}
 \end{table}
 
-\textbf{Sin índice, la latencia crece con la colección; con HNSW casi no.} La búsqueda exacta pasa de 0,6 ms a 286 ms al llegar al millón de vectores; HNSW se queda entre 0,4 y 1,4 ms y recupera el 97\,\% de los vecinos exactos. A la escala actual las dos son irrelevantes frente a los 1,1 s de generación. Con un millón de vectores (unos 1.300 corpus como el de hoy) la búsqueda exacta ya suma 0,3 s por consulta.
+\textbf{Sin índice, la latencia crece con la colección; con HNSW casi no.} La búsqueda exacta pasa de 0,6 ms a 286 ms al llegar al millón de vectores; HNSW con \cod{ef\_search = 40} se mantuvo entre 0,4 y 1,4 ms y recuperó el 97\,\% de los vecinos exactos en el conjunto de un millón. A la escala actual las dos son irrelevantes frente a los 1,1 s de generación. Con un millón de vectores (unos 1.300 corpus como el de hoy) la búsqueda exacta ya suma 0,3 s por consulta.
 
-\textbf{HNSW es la opción por defecto.} Subir ef\_search a 100 lleva el recall a 0,99 por 3,3 ms. IVFFlat con una sonda es rápido pero pierde la mayoría de los vecinos en colecciones grandes (recall 0,22 con un millón), y con suficientes sondas para recuperarlos tarda 57 ms. HNSW sobre \cod{halfvec} da el mismo recall con un índice 43\,\% más pequeño (1,1 GB frente a 1,95 GB con un millón), útil si la memoria limita. La cuantización binaria con re-ranqueo de 40 candidatos no sirve con e5-small: recupera menos de la mitad de los vecinos en todos los tamaños. El costo de HNSW está en la construcción: 183 s y 1,95 GB para el millón de vectores.
+\textbf{HNSW es la opción por defecto.} Subir ef\_search a 100 lleva el recall a 0,99 por 3,3 ms. IVFFlat con una sonda es rápido pero pierde la mayoría de los vecinos en colecciones grandes (recall 0,22 con un millón), y con suficientes sondas para recuperarlos tarda 57 ms. HNSW sobre \cod{halfvec} da el mismo recall con un índice 43\,\% más pequeño (1,1 GB frente a 1,95 GB con un millón), útil si la memoria limita. La cuantización binaria con reordenamiento de 40 candidatos obtuvo baja recuperación en esta configuración de e5-small: recupera menos de la mitad de los vecinos en todos los tamaños. El costo de HNSW está en la construcción: 183 s y 1,95 GB para el millón de vectores.
 
 \subsection{Matriz comparativa}
 
@@ -352,13 +415,13 @@ HNSW binario + re-ranqueo de 40 & 0,22 & 0,47 & 0,32 & 0,47 & 0,38 & 0,47 & 0,85
 \toprule
 \textbf{Criterio y definición} & \textbf{Enfoque 1 · Prompting directo} & \textbf{Enfoque 2 · RAG} \\
 \midrule
-\textbf{Costo de inferencia.} Dólares por consulta, según los tokens de entrada y de salida. & US\$\,10,34 por 1.000 consultas sin caché y 1,06 con caché caliente. El costo crece con el tamaño del corpus. & US\$\,0,14 por 1.000 consultas. No depende del tamaño del corpus. Los embeddings se calculan en local, sin costo por consulta. \\
+\textbf{Costo de inferencia.} Dólares por consulta, según los tokens de entrada y de salida. & US\$\,10,34 por 1.000 consultas sin caché y 1,06 con caché caliente. El costo crece con el tamaño del corpus. & US\$\,0,14 por 1.000 consultas. Con 5 fragmentos de longitud acotada, el contexto varía poco con el tamaño del corpus. Los embeddings locales consumen cómputo, aunque no generan un cargo de API. \\
 \textbf{Latencia.} Segundos entre la pregunta y la respuesta completa. & Mediana de 1,44 s con caché y 1,9 s sin ella. & Mediana de 1,1 s; la búsqueda aporta 0,03 s. \\
-\textbf{Riesgo de alucinación.} Probabilidad de afirmar algo que las fuentes no dicen o que ya no aplica. & Ningún hecho inventado en 26 respuestas. Si recibe dos versiones de un documento, las ve juntas y puede distinguirlas (sección~\ref{sec:poc}). & Ningún hecho inventado en 52 respuestas. Falla por omisión: se abstiene si la evidencia no llega. Sin etiquetas de vigencia responde con reglas antiguas (3 de 6 preguntas, sección~\ref{sec:poc}). \\
-\textbf{Límite de tokens.} Cuánto del contexto del modelo ocupa la consulta. & 103.160 tokens, el 10\,\% de la ventana de \cod{gpt-6-luna} (cerca de 1,05 millones), con un solo semestre de un solo curso. El corpus completo de 58 documentos ya son 65.289 palabras. Unas diez versiones semestrales agotan la ventana. & 1.255 tokens por consulta, constantes aunque el corpus crezca. \\
-\textbf{Mantenimiento de la base de conocimiento.} Trabajo para incorporar, cambiar o retirar un documento. & Basta cambiar el archivo y su transcripción. No hay índice ni servidor. Cualquier cambio invalida la caché. & Hay que transcribir, calcular embeddings y recargar el documento, mantener el catálogo de vigencia y operar Postgres. El paso es automático (\cod{src/entrega2/main.py}) y solo reprocesa lo que cambió. \\
+\textbf{Riesgo de alucinación.} Frecuencia observada de afirmaciones sin respaldo; se evalúa por separado el uso de reglas desactualizadas. & El juez no detectó alucinaciones en las 26 respuestas. Si recibe dos versiones de un documento, las ve juntas y puede distinguirlas (sección~\ref{sec:poc}). & El juez no detectó alucinaciones en las 52 respuestas de ambas variantes. Falla por omisión: se abstiene si la evidencia no llega. Sin etiquetas de vigencia responde con reglas antiguas (3 de 6 preguntas, sección~\ref{sec:poc}). \\
+\textbf{Límite de tokens.} Cuánto del contexto del modelo ocupa la consulta. & 103.160 tokens, el 10\,\% de la ventana de \cod{gpt-6-luna} (1,05 millones~\cite{luna}), con un solo semestre de un solo curso. El corpus completo de 58 documentos ya son 65.289 palabras. Unas diez versiones de tamaño comparable se aproximarían al límite, antes de reservar espacio para la salida. & 1.255 tokens de entrada en promedio en esta evaluación; dependen de la longitud de los fragmentos recuperados. \\
+\textbf{Mantenimiento de la base de conocimiento.} Trabajo para incorporar, cambiar o retirar un documento. & Basta cambiar el archivo y su transcripción. No hay índice ni servidor. Cualquier cambio invalida la caché. & Hay que transcribir, calcular embeddings y recargar el documento, mantener el catálogo de vigencia y operar Postgres. El flujo está automatizado (\cod{src/entrega2/main.py}); las transcripciones se reutilizan, pero el paso de indexación recorre el catálogo y reemplaza los fragmentos. \\
 \textbf{Cobertura del contenido visual} (criterio añadido). Si el sistema ve lo que está en imágenes. & Depende de la ingesta, no del enfoque: con la capa de texto del PDF perdería el código de las capturas. & Igual. Con la capa de texto acertó 0 de 6 preguntas de contenido en imagen; con la transcripción, 5 de 6. \\
-\textbf{Preguntas sobre el conjunto} (criterio añadido). Preguntas que piden reunir varias páginas o afirmar una ausencia. & Las responde: ve todo el corpus (4 de 4 de alcance por nivel). & Limitado por los k fragmentos (3 de 4). \\
+\textbf{Preguntas sobre el conjunto} (criterio añadido). Preguntas que piden reunir varias páginas o afirmar una ausencia. & Obtuvo 4 de 4 respuestas correctas sobre alcance por nivel al recibir el corpus vigente completo. & Limitado por los k fragmentos (3 de 4). \\
 \textbf{Control por metadatos} (criterio añadido). Restringir la respuesta por vigencia, nivel o tipo de documento. & Solo eligiendo qué archivos entran al prompt. & Un filtro SQL sobre las columnas del documento, por consulta. \\
 \bottomrule
 \end{tabularx}
@@ -366,9 +429,9 @@ HNSW binario + re-ranqueo de 40 & 0,22 & 0,47 & 0,32 & 0,47 & 0,38 & 0,47 & 0,85
 
 \subsection{Lineamientos corporativos}
 
-\textbf{Usar prompting directo cuando} se cumplen estas condiciones: el material cabe con holgura en la ventana (como regla, menos de una quinta parte); son pocos documentos de una sola versión, o justamente se quieren comparar dos versiones; la pregunta pide una visión de conjunto; y el uso es ocasional. Ejemplos en CupiTaller: comparar el programa de este semestre con el anterior antes de publicarlo, o resumir qué cambió en un nivel. No requiere infraestructura. Marcar siempre el punto de corte de caché después de los documentos.
+\textbf{Usar prompting directo cuando} se cumplen estas condiciones: el material cabe con holgura en la ventana (como criterio operativo propuesto, menos de una quinta parte); son pocos documentos de una sola versión, o justamente se quieren comparar dos versiones; la pregunta pide una visión de conjunto; y el uso es ocasional. Ejemplos en CupiTaller: comparar el programa de este semestre con el anterior antes de publicarlo, o resumir qué cambió en un nivel. No requiere una base vectorial. Marcar el punto de corte de caché después de los documentos.
 
-\textbf{Invertir en RAG cuando} se cumple alguna de estas: el corpus crece cada semestre o reúne varios cursos y versiones; el volumen de consultas es alto o continuo; hace falta restringir por vigencia, nivel o curso; hay que mostrar la página que sustenta la respuesta; o los documentos serán una herramienta de un agente. Un RAG exige dos cosas que el prompting directo perdona: una ingesta que capture el contenido visual y un catálogo de vigencia mantenido por alguien.
+\textbf{Invertir en RAG cuando} se cumple alguna de estas: el corpus crece cada semestre o reúne varios cursos y versiones; el volumen de consultas es alto o continuo; hace falta restringir por vigencia, nivel o curso; hay que mostrar la página que sustenta la respuesta; o los documentos serán una herramienta de un agente. Ambos enfoques requieren una ingesta que capture el contenido visual. En RAG, el catálogo debe mantenerse actualizado para que los filtros seleccionen las versiones correctas.
 
 \textbf{En ambos casos:} no enviar datos personales a un modelo externo, citar documento, semestre y página, y permitir la abstención.
 
@@ -376,11 +439,11 @@ HNSW binario + re-ranqueo de 40 & 0,22 & 0,47 & 0,32 & 0,47 & 0,38 & 0,47 & 0,85
 
 Para el Requerimiento 1 (contenido autorizado por nivel, para monitores) recomendamos el \textbf{RAG visual con filtro de vigencia}, y reservamos el prompting directo para consultas de conjunto acotadas a un nivel.
 
-\textbf{Escalabilidad.} Hoy el prompting directo es el más exacto (26 de 26 frente a 23) porque el corpus de un semestre cabe en la ventana. No se sostiene: CupiTaller atiende también EDA e IP Honores, y conservar las versiones anteriores para saber con qué material cursó cada monitor multiplica el corpus por el número de semestres. Cada versión semestral de IP añade unos 100.000 tokens al prompt de \emph{todas} las consultas; el RAG mantiene 1.255 tokens por consulta y solo crece el índice.
+\textbf{Escalabilidad.} El prompting directo obtuvo más respuestas correctas en el banco evaluado (26 de 26 frente a 23), con el corpus de un semestre. Incorporar otros cursos y versiones aumentaría el contexto por consulta si se incluyeran todos sus documentos. Como extrapolación, cada versión de IP de tamaño comparable añadiría unos 100.000 tokens. El RAG permite ampliar el índice y seleccionar versiones manteniendo un contexto acotado; el tamaño final depende de los fragmentos recuperados.
 
-\textbf{Costo-beneficio.} A la escala actual el costo no decide: 10.000 consultas por semestre cuestan US\$\,1,45 con RAG y entre US\$\,10,6 y 103 con prompting directo, según la caché. La transcripción, el paso más costoso, es común a los dos enfoques (US\$\,0,21 por todo el corpus). Deciden tres capacidades que solo tiene el RAG: filtrar por vigencia, sin lo cual el sistema responde con reglas antiguas; devolver la diapositiva exacta que el monitor puede mostrar al estudiante; y servir de herramienta al agente de los tres requerimientos. El costo del RAG es operativo: una base Postgres y un catálogo que alguien mantiene.
+\textbf{Costo-beneficio.} A la escala actual, la diferencia monetaria es pequeña: 10.000 consultas cuestan aproximadamente US\$\,1,45 con RAG y entre US\$\,10,6 y 103 con prompting directo, según la caché. La transcripción es común a ambos enfoques (US\$\,0,21 para el corpus). La elección de RAG responde a su integración con filtros de vigencia y nivel, citas de página y herramientas del agente. El prompting directo también puede citar fuentes, seleccionar documentos y usarse como herramienta; su costo de contexto depende del material incluido. RAG añade la operación de Postgres y el mantenimiento del catálogo.
 
-\textbf{Lo que se pierde y cómo se compensa.} El RAG falló dos preguntas de conjunto. Para ese tipo de pregunta, el prompting directo con las presentaciones de un solo nivel (cerca de una cuarta parte del corpus) da la visión completa a una fracción del costo.
+\textbf{Lo que se pierde y cómo se compensa.} El RAG falló dos preguntas de conjunto. Para ese tipo de pregunta, proponemos usar prompting directo con las presentaciones de un solo nivel. Esa ruta reduciría el contexto respecto al corpus completo, pero no se evaluó por separado en este banco.
 
 \section{Fase 3 · Retos documentales e integración híbrida}
 
@@ -424,9 +487,9 @@ Seis preguntas cuya respuesta cambió entre las dos versiones (\cod{data/\allowb
 \item «Si entrego un proyecto que no es de mi autoría pero lo informo en 72 horas, ¿qué pasa?» Respuesta: «La nota del proyecto será cero, pero no la nota completa del nivel. No habrá acción disciplinaria adicional». Esa cláusula ya no existe. Un estudiante que actúe según esta respuesta se expone a un proceso disciplinario.
 \end{itemize}
 
-\textbf{El RAG ingenuo de solo texto no dio ninguna respuesta antigua}, y no por diseño: el programa de 2020-20 es un escaneo sin capa de texto y ese RAG no lo ve. Mejorar la ingesta hizo visible el documento antiguo y, con él, el problema. Una ingesta mejor necesita un control de vigencia mejor.
+\textbf{El RAG ingenuo de solo texto no dio ninguna respuesta antigua}, y no por diseño: el programa de 2020-20 es un escaneo sin capa de texto y ese RAG no lo ve. Mejorar la ingesta hizo visible el documento antiguo y, con él, el problema. La transcripción hizo necesario controlar explícitamente qué versión podía responder como vigente.
 
-\textbf{Las tres mitigaciones eliminaron las respuestas antiguas.} Con el filtro de vigencia, el RAG solo busca en documentos vigentes: 5 respuestas vigentes y 1 abstención (sobre la cláusula que ya no existe, donde abstenerse es correcto). Con la etiqueta de semestre en cada fuente, el modelo ve ambas versiones y, en el caso de la cláusula, explicó que la versión anterior la tenía y la vigente no. El prompting directo con los dos programas se comportó igual. La etiqueta informa más; el filtro es más seguro para un asistente de estudiantes.
+\textbf{Las tres mitigaciones evitaron respuestas antiguas en las seis preguntas evaluadas.} Con el filtro de vigencia, el RAG solo busca en documentos vigentes: 5 respuestas vigentes y 1 abstención (sobre la cláusula que ya no existe, donde abstenerse es correcto). Con la etiqueta de semestre en cada fuente, el modelo ve ambas versiones y, en el caso de la cláusula, explicó que la versión anterior la tenía y la vigente no. El prompting directo con los dos programas se comportó igual. La etiqueta permite explicar cambios entre versiones; el filtro restringe la recuperación al material marcado como vigente. Su efectividad depende de que el catálogo esté actualizado.
 
 \subsection{Versiones del curso por nivel}
 \label{sec:versiones}
@@ -443,7 +506,7 @@ Para medirlo, cada presentación de 2026-20 se comparó con las 12 presentacione
 
 \textbf{10 de las 38 clases de 2026-20 no tienen versión en el material de 2020-21.} Cinco son del nivel 4: librerías, matplotlib, series y DataFrames de pandas, y gráficas con pandas. En el nivel 1 son estilo de programación y módulos; en el nivel 2, los diccionarios como registros; en el nivel 3, el recorrido de diccionarios y los índices y subcadenas de strings. Dos clases son casos límite. «Más sobre strings» (nivel 3) cuenta sin versión: la clase presenta como nuevos el operador de indexación, las subcadenas y la inmutabilidad, y en el material de 2021-10 el índice y el corte \cod{[:]} solo aparecen para listas; Cadenas solo tiene \cod{find()}. «Separación entre interfaz de usuario y lógica del programa» (nivel 1) cuenta con versión: Funciones (2020-20) ya tiene las secciones «Interfaz básica de un programa», «Input vs Parámetro» y «Print vs Retorno», en las que solo la interfaz lee e imprime; lo que no tenía es llevar la interfaz a otro módulo. «Estructura de datos compuestos» (nivel 3) corresponde a la sección «Estructuras compuestas» de Tuplas, que en 2021-10 era del nivel 4.
 
-La comparación tiene un límite: de 2020-21 hay 12 presentaciones, no el curso completo, así que «sin versión» no prueba que el tema sea nuevo. El programa de 2020-20 ya define el nivel 4 como «solucionar problemas con matrices y librerías»; las librerías probablemente se dictaban con material que no está en el corpus.
+La comparación tiene un límite: de 2020-21 hay 12 presentaciones, no el curso completo, así que «sin versión» no prueba que el tema sea nuevo. El programa de 2020-20 ya define el nivel 4 como «solucionar problemas con matrices y librerías»; el corpus histórico disponible no permite establecer qué material se usaba para enseñarlas.
 
 {\small\renewcommand{\arraystretch}{1.1}
 \input{../../../artifacts/entrega2/tablas/tabla_temas_por_nivel}}
@@ -451,7 +514,7 @@ La comparación tiene un límite: de 2020-21 hay 12 presentaciones, no el curso 
 \subsection{Solución híbrida: un agente para los tres requerimientos}
 \label{sec:agente}
 
-Los tres requerimientos cruzan fuentes: R1, documentos de varias versiones; R2, documentos y bodega; R3, documentos, bodega y las reservas del día. Un solo agente (\cod{src/entrega2/agente.py}) los atiende: recibe la pregunta y decide qué fuente consultar en cada paso. La coordinación, un profesor y un monitor usan el mismo sistema; cambia la pregunta, no el flujo.
+R1 consulta documentos de varias versiones; R2 combina documentos con la bodega Gold; R3 combina documentos con las reservas y las encuestas de la misma bodega. Un solo agente (\cod{src/\allowbreak{}entrega2/\allowbreak{}agente.py}) los atiende: recibe la pregunta y decide qué fuente consultar en cada paso. La coordinación, un profesor y un monitor usan el mismo sistema; cambia la pregunta, no el flujo.
 
 \begin{figure}[H]\centering
 \begin{tikzpicture}[node distance=0.32cm and 0.7cm]
@@ -465,7 +528,7 @@ Los tres requerimientos cruzan fuentes: R1, documentos de varias versiones; R2, 
 \node[dato, right=0.45cm of t1, text width=2.7cm] (pg) {pgvector, colección visual};
 \node[dato, right=0.45cm of t2, text width=2.7cm] (ct) {Catálogo: título, semestre y nivel};
 \node[dato, right=0.45cm of t3, text width=2.7cm] (dw) {Bodega Gold: vistas de solo lectura};
-\node[dato, right=0.45cm of t4, text width=2.7cm] (sv) {Silver: reservas y encuesta previa};
+\node[dato, right=0.45cm of t4, text width=2.7cm] (sv) {Gold completo: reserva y encuestas};
 \node[modelo, right=0.45cm of t5, text width=2.7cm] (qw) {Qwen3-30B local lee los comentarios};
 \node[caja, below=0.9cm of ag, text width=2.9cm] (r) {Respuesta con fuentes citadas};
 \draw[flecha] (q)--(ag); \draw[flecha] (ag)--(r);
@@ -476,13 +539,13 @@ Los tres requerimientos cruzan fuentes: R1, documentos de varias versiones; R2, 
 \label{fig:agente}
 \end{figure}
 
-\textbf{Herramientas.} \cod{buscar\_documentos} consulta la colección visual y devuelve 5 fragmentos con su semestre y su vigencia; el agente decide si incluye versiones anteriores, si busca en un solo semestre y hasta qué nivel. \cod{listar\_presentaciones} devuelve del catálogo los títulos de un semestre y un nivel, en orden de clase. \cod{consultar\_bodega} ejecuta una sentencia SQL sobre la bodega. \cod{reservas\_del\_dia} devuelve las reservas de IP de una fecha: seudónimo, hora y propósito, que es una de las siete opciones cerradas de la encuesta previa. \cod{temas\_del\_estudiante} lee los comentarios de las 5 encuestas anteriores del estudiante y devuelve los temas del curso que menciona y su comprensión promedio (1 a 5).
+\textbf{Herramientas.} \cod{buscar\_documentos} consulta la colección visual y devuelve 5 fragmentos con su semestre y su vigencia; el agente decide si incluye versiones anteriores, si busca en un solo semestre y hasta qué nivel. \cod{listar\_presentaciones} devuelve del catálogo los títulos de un semestre y un nivel, en orden de clase. \cod{consultar\_bodega} ejecuta una consulta en lenguaje SQL sobre la bodega. \cod{reservas\_del\_dia} devuelve las reservas de IP de una fecha, cada una nombrada por su hora, con su propósito, que es una de las siete opciones cerradas de la encuesta previa. \cod{temas\_del\_estudiante} lee los comentarios de las 5 encuestas anteriores de quien tiene la reserva y devuelve los temas del curso que menciona y su comprensión promedio (1 a 5).
 
-\textbf{Qué ve cada modelo.} Los comentarios de las encuestas nombran a estudiantes y tutores y no pueden salir de la Universidad. Por eso los lee Qwen3-30B en el equipo (sección~\ref{sec:abierto}), dentro de \cod{temas\_del\_estudiante} (\cod{src/entrega2/reservas.py}), que solo devuelve nombres de temas como «condicionales anidados». \cod{gpt-6-luna} recibe páginas del curso, resultados agregados, un seudónimo, el propósito de la reserva y esos temas; nunca un comentario, un nombre o un código de estudiante.
+\textbf{Qué ve cada modelo.} Qwen3-30B lee los comentarios localmente dentro de \cod{temas\_del\_estudiante} (\cod{src/entrega2/reservas.py}) y extrae temas como «condicionales anidados». El agente externo recibe páginas del curso, resultados de las consultas, la hora y el propósito de la reserva, los temas y la comprensión promedio. Los comentarios originales y los códigos de estudiante se excluyen de esas entradas. La instrucción al modelo local prohíbe copiar nombres; su salida no pasa por un detector independiente de datos identificables.
 
 \textbf{La bodega que ve el agente} (\cod{src/entrega2/bodega.py}, \cod{sql/e2\_bodega\_vistas.sql}) es una copia del Gold con cuatro vistas y dos tablas agregadas, los tipos de horario y la oferta por semestre. Las vistas resuelven los joins del modelo dimensional y nombran las columnas para que el modelo escriba SQL correcto: \cod{v\_reservas} (una fila por reserva, con período, semana, tipo de tutoría y estado), \cod{v\_encuestas}, \cod{v\_respuestas} y \cod{v\_oferta\_franja} (capacidad, ocupación y lista de espera de cada franja). Su descripción va en las instrucciones del agente. Tres controles limitan lo que puede hacer: la conexión es de solo lectura; se admite una sola sentencia \cod{SELECT}, de hasta 200 filas y con un límite de trabajo; y la copia no contiene los 25.256 comentarios de texto libre de las encuestas ni permite leer \cod{dim\_programa}, donde la fuente trae nombres de personas.
 
-\textbf{Instrucciones.} Para una regla: buscarla en los documentos, identificar la versión vigente y comprobarla con una consulta agregada. Para comparar versiones del curso: listar el nivel en cada semestre y buscar en el semestre viejo los temas que difieren. Para preparar una tutoría: buscar al estudiante en las reservas, pedir sus temas, listar las presentaciones vigentes hasta el nivel en que va el curso y proponer de 1 a 3 títulos exactos de ese nivel o de uno anterior; lo que el estudiante pida de un nivel posterior se nombra y no se propone. El nivel del curso lo indica quien pregunta, porque la bodega no lo registra. En todos los casos, no afirmar nada que no venga de una herramienta.
+\textbf{Instrucciones.} Para una regla: buscarla en los documentos, identificar la versión vigente y comprobarla con una consulta agregada. Para comparar versiones del curso: listar el nivel en cada semestre y buscar en el semestre viejo los temas que difieren. Para preparar una tutoría: buscar la reserva por su hora, pedir los temas de quien la tiene, listar las presentaciones vigentes hasta el nivel en que va el curso y proponer de 1 a 3 títulos exactos de ese nivel o de uno anterior; lo que el estudiante pida de un nivel posterior se nombra y no se propone. El nivel del curso lo indica quien pregunta, porque la bodega no lo registra. En todos los casos, no afirmar nada que no venga de una herramienta.
 
 \textbf{Límite de pasos.} Preparar una tutoría toma hasta 9 llamadas: la reserva, los temas, una lista por nivel hasta el 4 (para ubicar lo que el estudiante pide de niveles posteriores) y las búsquedas. Con el límite de 8 pasos que bastaba para R1 y R2, el agente agotó los pasos en 4 de 5 corridas del caso de Pepito; con 12, respondió en las 5. Todos los resultados de esta sección son de la versión final, con las cinco herramientas y 12 pasos.
 
@@ -503,7 +566,7 @@ Reservas e inasistencia por semestre desde 2023 & bodega & 1 & 5,0 & 0,0004 & 2 
 Cómo explica el curso el recorrido parcial con centinela (R1) & documentos & 1 & 3,6 & 0,0003 & 2 / 2 / 2 \\
 ¿Se ajustó la oferta de cupos a la caída de las reservas? & bodega (6) & 6 & 10,7 & 0,0013 & 2 / 2 / 1 \\
 Qué se dicta hoy en el nivel 3 que no está en el material de 2021-10 (R1) & catálogo (2), documentos (3) & 5 & 7,8 & 0,0008 & 2 / 1 / 0 \\
-Preparar la tutoría de Pepito (R3) & reservas, temas, catálogo (2), documentos (2) & 6 & 7,6 & 0,0005 & 2 / 2 / 1 \\
+Preparar la tutoría de las 10:00 (R3) & reservas, temas, catálogo (4), documentos (3) & 9 & 19,0 & 0,0011 & 1 / 2 / 1 \\
 \bottomrule
 \end{tabularx}
 \caption{Los nueve casos del agente. F / R / C: fundamentada, responde y cita, de 0 a 2 cada uno.}
@@ -512,21 +575,21 @@ Preparar la tutoría de Pepito (R3) & reservas, temas, catálogo (2), documentos
 
 El agente eligió bien las fuentes: solo la bodega en las dos preguntas numéricas, solo documentos en las dos de contenido (en el caso 8, también el catálogo), documentos y bodega en las cuatro híbridas, y reservas, catálogo y documentos en la tutoría. Ninguna consulta SQL falló.
 
-\textbf{Caso 1, la salida que pide el enunciado.} Pregunta: «El programa del curso menciona tutorías grupales en CupiTaller. ¿Se siguen ofreciendo?». El agente buscó en todas las versiones del programa, sumó por período las reservas de los tipos grupales en \cod{agg\_tipos\_de\_horario} y respondió:
+\textbf{Caso 1, modalidades anunciadas y reservas registradas.} Pregunta: «El programa del curso menciona tutorías grupales en CupiTaller. ¿Se siguen ofreciendo?». El agente buscó en todas las versiones del programa, sumó por período las reservas de los tipos grupales en \cod{agg\_tipos\_de\_horario} y respondió:
 
 \begin{quote}\small
 El programa vigente (2026-20) no confirma que se ofrezcan tutorías grupales: su sección «No te pierdas CupiTaller» describe límites de las tutorías, pero no enumera sus modalidades [Programa del curso IP, 2026-20, p. 5; vigente]. El programa anterior sí las mencionaba explícitamente, junto con las individuales y express [Programa del curso IP, 2020-20, p. 5; no vigente]. En la bodega, \cod{agg\_tipos\_de\_horario} registra reservas grupales hasta 2021-20: 118 bajo «Deprecated, Grupal». [\ldots] No hay registros posteriores de esos tipos.
 \end{quote}
 
-Las cifras coinciden con la bodega: 777 reservas grupales entre 2017-10 y 2021-20, y ninguna después. Un detalle falla: el título «No te pierdas CupiTaller» viene de la página 5 del programa de 2020-20, no del vigente, y la rúbrica le quitó un punto por eso.
+Las cifras coinciden con la bodega: 777 reservas grupales entre 2017-10 y 2021-20, y ninguna después hasta el cierre de los datos, en 2026-10. Esto no confirma por sí solo la oferta actual del servicio. La respuesta contiene además un error de atribución: el título «No te pierdas CupiTaller» viene de la página 5 del programa de 2020-20, no del vigente, y la rúbrica le quitó un punto por eso.
 
 \textbf{Caso 2, regla frente a uso.} El agente citó la regla vigente (los tutores no solucionan proyectos) y encontró que «Resolver un problema en mi proyecto» es la respuesta más frecuente sobre el uso de la tutoría: 10.236 de 19.672 (52\,\%). Advirtió que la encuesta no dice quién resolvió el problema, así que no prueba un incumplimiento.
 
-\textbf{Caso 3, demanda y niveles.} El agente derivó del programa que los niveles, de 9, 12, 15 y 12 sesiones a tres por semana, cierran cerca de las semanas 3, 7, 12 y 16, y comparó con las reservas por semana. Reportó una coincidencia aproximada y advirtió que la semana de la bodega tiene un desfase de una o dos semanas. La figura~\ref{fig:demanda} muestra el patrón completo: cuatro olas por semestre, cada una con una caída después del pico (en 2024-20, de 356 a 56 reservas, de 622 a 128, de 443 a 67 y de 589 a 201). El programa explica la forma: cada nivel termina con un proyecto y un examen basado en él, y el proyecto es el uso principal de la tutoría.
+\textbf{Caso 3, demanda y niveles.} El agente derivó del programa que los niveles, de 9, 12, 15 y 12 sesiones a tres por semana, cierran cerca de las semanas 3, 7, 12 y 16, y comparó con las reservas por semana. Reportó una coincidencia aproximada y advirtió que la semana de la bodega tiene un desfase de una o dos semanas. La figura~\ref{fig:demanda} muestra el patrón completo: cuatro olas por semestre, cada una con una caída después del pico (en 2024-20, de 356 a 56 reservas, de 622 a 128, de 443 a 67 y de 589 a 201). El patrón es compatible con la estructura de proyectos y exámenes por nivel. Sin fechas académicas verificadas, no permite atribuir los picos a evaluaciones concretas.
 
 \begin{figure}[H]\centering
 \includegraphics[width=0.9\textwidth]{demanda_semanal.pdf}
-\caption{Reservas de tutoría de IP por semana en cuatro semestres. Las semanas sin barra no tienen reservas (recesos).}
+\caption{Reservas de tutoría de IP por semana en cuatro semestres. Las semanas sin barra no tienen reservas registradas; la bodega no permite atribuir todos esos vacíos a recesos.}
 \label{fig:demanda}
 \end{figure}
 
@@ -534,32 +597,33 @@ Las cifras coinciden con la bodega: 777 reservas grupales entre 2017-10 y 2021-2
 
 \textbf{Caso 7, oferta frente a demanda.} Con \cod{agg\_oferta\_periodo}, el agente encontró que la capacidad bajó de 2.797 cupos en 2025-10 a 2.616 en 2025-20 y se mantuvo en 2026-10, mientras las reservas de IP bajaron de 3.088 a 2.151 y a 1.789. Con \cod{v\_oferta\_franja} ubicó la lista de espera: martes a las 8:00 y a las 11:00 en 2025-10 (17 solicitudes cada una) y miércoles a las 14:00 en 2025-20 (11) y en 2026-10 (8). Concluyó que hubo un ajuste a la baja en 2025-20 y ninguno después. Ningún documento del corpus fija una regla de cupos: la decisión es de la coordinación, y estos datos le dicen dónde.
 
-\textbf{Caso 8, R1: qué cambió en el nivel 3.}\label{sec:caso8} Pregunta: «Soy profesor del nivel 3 de IP y tengo las presentaciones de 2021-10. ¿Qué temas se dictan hoy en el nivel 3 que no aparecen en ese material?». Es una pregunta de inventario: cada búsqueda trae 5 fragmentos sueltos, así que la búsqueda sola no la resuelve. Este caso definió dos herramientas. Con las dos originales el agente hizo 8 búsquedas y agotó los pasos; con \cod{listar\_presentaciones} listó solo el nivel de 2021-10; con una instrucción para comparar versiones listó los dos semestres, pero las 44 presentaciones vigentes tapaban a las 12 viejas en la búsqueda; con el filtro de semestre respondió. Esas trazas están en \cod{docs/entregables/e2\_informe/ag-08\_intentos\_previos.json}.
+\textbf{Caso 8, R1: qué cambió en el nivel 3.}\label{sec:caso8} Pregunta: «Soy profesor del nivel 3 de IP y tengo las presentaciones de 2021-10. ¿Qué temas se dictan hoy en el nivel 3 que no aparecen en ese material?». Es una pregunta de inventario: cada búsqueda trae 5 fragmentos sueltos, así que la búsqueda sola no la resuelve. Este caso motivó una herramienta de catálogo y un filtro de semestre. Con las dos originales el agente hizo 8 búsquedas y agotó los pasos; con \cod{listar\_presentaciones} listó solo el nivel de 2021-10; con una instrucción para comparar versiones listó los dos semestres, pero las 44 presentaciones vigentes tapaban a las 12 viejas en la búsqueda; con el filtro de semestre respondió. Esas trazas están en \cod{docs/entregables/e2\_informe/ag-08\_intentos\_previos.json}.
 
 En la corrida final listó el nivel 3 de los dos semestres y buscó tres veces. Nombró tres títulos vigentes que no están en la lista de 2021-10: «Uso del centinela», «Recorrido de diccionarios» y «Estructura de datos compuestos». Frente a la tabla~\ref{tab:versiones} acierta uno (el recorrido de diccionarios), omite «Más sobre strings» y nombra dos cuyo contenido sí estaba en 2021-10. Advirtió que un título nuevo no prueba un tema nuevo y que no tenía el curso completo de 2021-10. Las dos búsquedas en 2021-10 juntaron todos los temas en una sola consulta y se limitaron al nivel 3; en 2021-10 las estructuras compuestas eran del nivel 4 (Tuplas), así que el propio filtro de nivel dejó fuera la evidencia. Una pregunta de inventario sigue siendo el punto débil del agente; la tabla de versiones, construida a mano, es la respuesta fiable para R1.
 
-\textbf{Caso 9, R3: preparar la tutoría de Pepito.} Pepito es un estudiante ficticio. Reservó para «desarrollar un ejercicio en Senecode», y en encuestas anteriores escribió que se confunde con varios \cod{if} seguidos, que no entendió un ciclo \cod{for} para contar letras y que quiere más ejercicios de contar cosas en un texto. Pregunta: «Soy monitor. El 30 de noviembre de 2026 tengo tutoría con Pepito a las 10:00 y el curso va en el Nivel 2. ¿Qué temas preparo?». El agente llamó a \cod{reservas\_del\_dia}, a \cod{temas\_del\_estudiante} (que devolvió «condicionales anidados», «ciclo for sobre strings» y «contar caracteres en texto», con comprensión de 2,5), listó los niveles 1 y 2 y buscó dos veces hasta el Nivel 2:
+\textbf{Caso 9, R3: preparar la tutoría de Pepito.} Pepito es un estudiante ficticio. Reservó para «desarrollar un ejercicio en Senecode», y en encuestas anteriores escribió que se confunde con varios \cod{if} seguidos, que no entendió un ciclo \cod{for} para contar letras y que quiere más ejercicios de contar cosas en un texto. Pregunta: «Soy monitor. El 30 de noviembre de 2026 tengo la tutoría de las 10:00 y el curso va en el Nivel 2. ¿Qué temas preparo?». El agente llamó a \cod{reservas\_del\_dia}, a \cod{temas\_del\_estudiante} (que devolvió «condicionales anidados», «ciclo for sobre strings» y «contar caracteres en texto», con comprensión de 2,5), listó los niveles 1 y 2 y buscó tres veces hasta el Nivel 2:
 
 \begin{quote}\small
-1. \textbf{Condicionales} [nivel 2]. Repasa condicionales simples y compuestas para trabajar los condicionales anidados que mencionó.
-2. \textbf{Operaciones sobre cadenas de caracteres} [nivel 2]. Es la presentación vigente más pertinente para practicar el recorrido de strings y el conteo de caracteres.
+1. \textbf{Condicionales} [nivel 2]: para repasar la lógica de condiciones; el estudiante mencionó condicionales anidados.
+2. \textbf{Operaciones sobre cadenas de caracteres} [nivel 2]: para trabajar con strings; mencionó contar caracteres en cadenas.
+3. \textbf{Cadenas de caracteres} [nivel 2]: como apoyo para recorrer y analizar texto, relacionado con ciclo \cod{for} sobre strings.
 
-No propongo un tema de ciclos \cod{for}: no aparece como título de presentación vigente hasta el nivel 2.
+[\ldots] Los temas mencionados corresponden al nivel indicado por ti, así que no excluí ninguno por ser de un nivel posterior.
 \end{quote}
 
-Los dos temas son del Nivel 2 y el \cod{for}, que es del Nivel 3, quedó fuera. En 5 corridas más del mismo caso propuso 15 presentaciones, todas de los niveles 1 o 2, con una mediana de 6 pasos y 9 s.
+Los tres títulos son del Nivel 2, pero el agente no ubicó el \cod{for} en el Nivel 3: como no listó ese nivel, afirmó que nada quedaba por fuera. Que el título pertenezca al nivel permitido no garantiza que todas las actividades sugeridas respeten ese límite. En 5 corridas más del mismo caso, con una mediana de 6 pasos y 15 s, propuso 15 presentaciones de los niveles 1 y 2. En una de ellas numeró además «Instrucciones iterativas (for)», del Nivel 3, como tercer punto, aunque en el mismo punto dijo que no la proponía.
 
-\subsection{Requerimiento 3 en un día real}
+\subsection{Requerimiento 3: prueba retrospectiva con reservas reales}
 \label{sec:tutorias}
 
-\cod{src/entrega2/tutorias\_del\_dia.py} le hace al agente, para cada estudiante con reserva de IP en una fecha, la pregunta del monitor: «El [fecha] tengo tutoría con [seudónimo] a las [hora] y el curso va en el Nivel [n]. ¿Qué temas preparo?». Una métrica automática cuenta las presentaciones vigentes que la respuesta propone en su lista numerada, dentro del nivel del curso o de un nivel posterior. La salida con datos reales se escribe en una carpeta que no se versiona; por consola solo salen métricas agregadas.
+\cod{src/entrega2/tutorias\_del\_dia.py} le hace al agente, para cada reserva de IP de una fecha, la pregunta del monitor: «El [fecha] tengo la tutoría de las [hora] y el curso va en el Nivel [n]. ¿Qué temas preparo?». Una métrica automática cuenta las presentaciones vigentes que la respuesta propone en su lista numerada, dentro del nivel del curso o de un nivel posterior. La salida con datos reales se escribe en una carpeta que no se versiona; por consola solo salen métricas agregadas.
 
-El 9 de febrero de 2026, con el curso en el Nivel 1, hubo 37 estudiantes con tutoría de IP; 14 tenían comentarios en encuestas anteriores. El agente preparó las 37 tutorías en 4,5 minutos, con una mediana de 5 pasos y 6,8 s por estudiante y US\$\,0,024 en total. Todas las respuestas usaron la reserva y los documentos, y todas pidieron los temas del estudiante. Propusieron 106 presentaciones, todas del Nivel 1; ninguna de un nivel posterior. No revisamos el contenido de las propuestas: contienen lo que escribieron los estudiantes, y leerlas exige el mismo cuidado que el resto del flujo. La evaluación que falta es una revisión por un monitor sobre una muestra.
+La prueba usó las reservas del 9 de febrero de 2026, 38 reservas de IP de 37 estudiantes; 15 tenían comentarios anteriores. Se indicó manualmente el Nivel 1 y se consultó el corpus marcado como vigente (2026-20). Por tanto, es una prueba retrospectiva del flujo, no una reconstrucción de las recomendaciones que habrían estado disponibles en esa fecha. El agente generó las 38 respuestas en 5,1 minutos, con medianas de 4 pasos y 7,4 s por reserva y un costo estimado de US\$\,0,027. Todas consultaron la reserva, los temas del estudiante y los documentos, y 37 respondieron con la lista numerada que piden las instrucciones. La comprobación automática identificó 105 recomendaciones de presentaciones, todas del Nivel 1; son menciones acumuladas, no 105 temas distintos. No se revisó su contenido pedagógico. Falta que un monitor evalúe la pertinencia y la adecuación de las actividades propuestas sobre una muestra autorizada.
 
 \subsection{Un modelo abierto en local}
 \label{sec:abierto}
 
-El Requerimiento 3 lee comentarios de encuestas, que no pueden ir a un modelo externo. Para decidir qué parte del sistema puede correr en el equipo, probamos un modelo abierto en las tres tareas del proyecto: generar respuestas RAG, calificar respuestas y operar el agente (\cod{src/entrega2/exp\_modelo\_abierto.py}). El modelo es Qwen3-30B-A3B (licencia Apache 2.0; 30.500 millones de parámetros, de los que 3.300 millones se activan por token), cuantizado a 4 bits (18 GB), servido con Ollama en un portátil Apple M5 de 32 GB. Ollama expone la misma API que usa el proyecto, así que el código solo cambia la URL y el nombre del modelo. Probamos dos variantes: \emph{instruct}, que responde directo, y \emph{razonador}, que piensa antes de responder y no permite desactivarlo.
+El Requerimiento 3 lee comentarios de encuestas, que no pueden ir a un modelo externo. Para decidir qué parte del sistema puede correr en el equipo, probamos un modelo abierto en las tres tareas del proyecto: generar respuestas RAG, calificar respuestas y operar el agente (\cod{src/entrega2/exp\_modelo\_abierto.py}). El modelo es Qwen3-30B-A3B (licencia Apache 2.0; 30.500 millones de parámetros, de los que 3.300 millones se activan por token~\cite{qwen}), cuantizado a 4 bits (18 GB), servido con Ollama en un portátil Apple M5 de 32 GB. Ollama expone la misma API que usa el proyecto, así que el código solo cambia la URL y el nombre del modelo. Probamos \emph{instruct} (\cod{qwen3:30b-a3b-instruct-2507-q4\_K\_M}) y \emph{razonador} (\cod{qwen3:30b-a3b}), con razonamiento en la configuración evaluada. Esta comparación incluye diferencias de versión y configuración; no aísla únicamente el efecto del razonamiento.
 
 \begin{table}[H]\small\renewcommand{\arraystretch}{1.12}\centering
 \begin{tabular}{lrrr}
@@ -573,22 +637,22 @@ Latencia mediana / máxima (s) & 1,1 / 1,8 & 9,5 / 29,9 & 27,7 / 59,6 \\
 \midrule
 \textbf{Agente (9 casos; rúbrica de 0 a 18)} & & & \\
 \midrule
-Fundamentada / responde / cita & 15 / 16 / 13 & 1 / 8 / 5 & 2 / 10 / 6 \\
-Pasos promedio & 3,9 & 2,8 & 2,0 \\
-Tiempo mediano por caso (s) & 7,6 & 19 & 86 \\
+Fundamentada / responde / cita & 14 / 16 / 13 & 1 / 9 / 6 & 3 / 11 / 7 \\
+Pasos promedio & 4,2 & 2,8 & 1,8 \\
+Tiempo mediano por caso (s) & 7,8 & 20 & 86 \\
 \bottomrule
 \end{tabular}
 \caption{Modelo abierto local frente a \cod{gpt-6-luna}. RAG visual con los mismos 5 fragmentos e instrucciones; calificó \cod{gpt-6-sol}. En el agente, \cod{gpt-6-sol} puntuó cada respuesta de 0 a 2 en tres criterios contra las salidas de las herramientas y la descripción de la bodega.}
 \label{tab:abierto}
 \end{table}
 
-\textbf{Como generador RAG, el razonador iguala a \cod{gpt-6-luna} en aciertos, pero es 25 veces más lento.} Acertó 23 de 26 y no tuvo incorrectas; inventó un hecho en una respuesta. El instruct es más rápido y peor: 18 correctas y 3 respuestas con hechos inventados. Dos son preguntas que el corpus no responde: en lugar de abstenerse, afirmó un límite de una tutoría por semana que ningún documento fija y atribuyó al curso una definición que no está documentada. La tercera presentó las mayúsculas como parte de la convención de nombres del curso, que pide minúsculas. Para una tarea por lotes, 28 s por respuesta son aceptables; para un monitor que espera la respuesta, no.
+\textbf{Como generador RAG, el razonador obtuvo el mismo número de aciertos, con mayor latencia.} Acertó 23 de 26 y no tuvo incorrectas; inventó un hecho en una respuesta. El instruct es más rápido y peor: 18 correctas y 3 respuestas con hechos inventados. Dos son preguntas que el corpus no responde: en lugar de abstenerse, afirmó un límite de una tutoría por semana que ningún documento fija y atribuyó al curso una definición que no está documentada. La tercera presentó las mayúsculas como parte de la convención de nombres del curso, que pide minúsculas. Su mediana de 27,65 s fue unas 25 veces la de \cod{gpt-6-luna}; esa demora limita su uso durante una tutoría y tendría que valorarse para tareas por lotes.
 
-\textbf{Como juez, el instruct sustituye a \cod{gpt-6-sol}.} Volvió a calificar las 52 respuestas del RAG de texto y del RAG visual y coincidió en 51 (98,1\,\%, kappa de Cohen 0,94). La única diferencia: una respuesta que \cod{gpt-6-sol} calificó parcial y Qwen correcta. La mediana fue 5,9 s por calificación.
+\textbf{Como juez, el instruct mostró alto acuerdo con \cod{gpt-6-sol}.} Volvió a calificar las 52 respuestas del RAG de texto y del RAG visual y coincidió en 51 (98,1\,\%, kappa de Cohen 0,94). La única diferencia: una respuesta que \cod{gpt-6-sol} calificó parcial y Qwen correcta. La mediana fue 5,9 s por calificación. El acuerdo entre modelos no equivale a exactitud frente a un criterio humano independiente.
 
-\textbf{Como agente, ninguna variante sirve.} Las dos usan menos herramientas que \cod{gpt-6-luna} (2,8 y 2,0 pasos frente a 3,9) y responden con cifras o hechos que no salieron de ellas: 1 y 2 de 18 en fundamentación, frente a 15. En el caso 7, las consultas del instruct a \cod{v\_oferta\_franja} fallaron y aun así respondió con días, horas y conteos de lista de espera. En el caso de Pepito, el instruct excluyó los condicionales anidados como si fueran del Nivel 3; son del Nivel 2. El juez recibe las salidas completas de las herramientas y la descripción de la bodega que el agente tiene en sus instrucciones: con salidas cortadas a 3.000 caracteres y sin esa descripción, marcaba como inventadas afirmaciones que sí tenían respaldo.
+\textbf{Como agente, las dos variantes obtuvieron baja fundamentación en los nueve casos.} Las dos usan menos herramientas que \cod{gpt-6-luna} (2,8 y 1,8 pasos frente a 4,2) y responden con cifras o hechos que no salieron de ellas: 1 y 3 de 18 en fundamentación, frente a 14. En el caso 7, las consultas del instruct a \cod{v\_oferta\_franja} fallaron y aun así respondió con días, horas y conteos de lista de espera. En la tutoría de las 10:00, el instruct afirmó que los condicionales son clave para el ejercicio de Senecode, algo que ninguna herramienta dijo. El juez recibe las salidas completas de las herramientas y la descripción de la bodega que el agente tiene en sus instrucciones: con salidas cortadas a 3.000 caracteres y sin esa descripción, marcaba como inventadas afirmaciones que sí tenían respaldo.
 
-\textbf{Conclusión.} Un modelo abierto de 30.000 millones de parámetros, en un portátil, alcanza para generar sobre fragmentos recuperados y para calificar, si se acepta la latencia; no alcanza para decidir qué herramienta usar y escribir el SQL. Por eso el agente usa \cod{gpt-6-luna}, y el modelo local hace la única tarea que no puede salir del equipo: leer los comentarios y devolver los temas que mencionan (sección~\ref{sec:agente}). Es una tarea de extracción, como calificar, y no requiere elegir herramientas; con Pepito devolvió los tres temas que el estudiante había escrito.
+En las configuraciones evaluadas, Qwen3 obtuvo resultados útiles como generador RAG y un alto acuerdo como juez, con mayor latencia. Como agente, su baja fundamentación no respalda sustituir a \cod{gpt-6-luna}. El sistema usa por ello el modelo externo para elegir herramientas y el modelo local para extraer temas de los comentarios. Esta extracción es una tarea distinta: el caso ficticio de Pepito aporta un ejemplo verificable, pero su calidad sobre comentarios reales requiere una evaluación específica.
 
 \subsection{Trabajo futuro: Senecode}
 \label{sec:senecode}
@@ -598,14 +662,18 @@ En la encuesta previa de IP, 6.132 de 23.437 reservas (26\,\%) declaran que el t
 \subsection{Limitaciones}
 
 \begin{itemize}[leftmargin=1.5em,itemsep=2pt]
-\item La semana del período se cuenta desde la primera reserva, porque Bookeau no guarda el calendario académico. El desfase con la semana de clases es de una o dos semanas. Indexar el cronograma de cada semestre lo resolvería.
+\item La semana del período se cuenta desde la primera reserva, porque Bookeau no guarda el calendario académico. El desfase estimado con la semana de clases es de una o dos semanas. Incorporar el cronograma permitiría contrastar y corregir esa correspondencia.
 \item Las etiquetas de semestre de los documentos históricos se infieren de la fecha del archivo. 
 \item Los nueve casos del agente son una demostración, no una medición de exactitud, y el agente varía entre corridas: el caso 8 nombró temas distintos en cada versión. Cada caso se revisó contra las salidas de las herramientas y la bodega o, el caso 8, contra la tabla~\ref{tab:versiones}.
-\item El agente depende de un modelo externo. Lo que lee (páginas del curso, resultados agregados, seudónimos y nombres de temas) sale de la Universidad; por eso la copia de la bodega no tiene texto libre ni nombres y los comentarios los lee el modelo local.
-\item Ni la bodega ni el programa dicen en qué nivel va el curso cada semana, así que el monitor lo indica en la pregunta. Con el cronograma del semestre en el corpus, el agente lo deduciría de la fecha.
+\item El agente depende de un modelo externo. Lo que lee (páginas del curso, resultados agregados, horas de reserva y nombres de temas) sale de la Universidad; por eso la copia de la bodega no tiene texto libre ni nombres y los comentarios los lee el modelo local.
+\item Ni la bodega ni el programa dicen en qué nivel va el curso cada semana, así que el monitor lo indica en la pregunta. Incorporar el cronograma permitiría evaluar la inferencia del nivel a partir de la fecha.
 \item El banco sintético de fragmentación lo escribió el mismo proveedor que genera las respuestas, y cada pregunta sale de una sola página: favorece las variantes de una página y no mide preguntas que reúnen varias.
 \item Los conjuntos de 10 mil a 1 millón de vectores son sintéticos, derivados de los reales con ruido. Miden la latencia y el recall del índice, no la calidad de búsqueda en un corpus real de ese tamaño.
 \end{itemize}
+
+\subsection{Síntesis}
+
+La transcripción visual y el control de vigencia resolvieron fallos distintos: pérdida de código en imágenes y recuperación de reglas antiguas. El RAG visual ofrece un contexto acotado para consultas frecuentes, mientras que el prompting directo obtuvo mayor cobertura en este banco. El agente combinó documentos y consultas a la bodega, aunque cometió errores numéricos y de comparación entre versiones. Para preparar tutorías, la comprobación automática de niveles es un primer control; la revisión pedagógica y de la extracción de temas sigue pendiente.
 
 \section{Fase 5 · Gestión del proyecto}
 
@@ -617,12 +685,12 @@ En la encuesta previa de IP, 6.132 de 23.437 reservas (26\,\%) declaran que el t
 \textbf{Integrante} & \textbf{Trabajo realizado} & \textbf{Puntos} & \textbf{Justificación} \\
 \midrule
 María Alejandra Pérez Petro & Dueña de los datos (\emph{data owner}) y enlace con el negocio: comunicación con la coordinación de CupiTaller y del curso, delimitación del dominio y de los tres requerimientos analíticos, consecución y etiquetado de los documentos (vigentes e históricos), formulación de las preguntas de validación (los bancos de evaluación, de vigencia y de casos del agente) y documentación: informe y póster. & 50 & Garantizó que la solución respondiera a decisiones reales del servicio y que la evaluación midiera lo que la coordinación necesita saber. Cumplió con los insumos y las validaciones a tiempo para cada corrida. \\
-Santiago Martinez Novoa & Implementación técnica: ingesta con visión, base vectorial en Postgres con pgvector, los dos enfoques (prompting directo y RAG), evaluación con juez, prueba de concepto de entropía documental, vistas de la bodega, agente híbrido para los tres requerimientos, modelo local, experimentos de fragmentación e índices, figuras y reproducibilidad del repositorio. & 50 & Construyó y midió todo el sistema, incluido el bono, y corrigió el código cada vez que la validación encontró un problema. \\
+Santiago Martinez Novoa & Implementación técnica: ingesta con visión, base vectorial en Postgres con pgvector, los dos enfoques (prompting directo y RAG), evaluación con juez, prueba de concepto de entropía documental, vistas de la bodega, agente híbrido para los tres requerimientos, modelo local, experimentos de fragmentación e índices, figuras y reproducibilidad del repositorio. & 50 & Construyó y evaluó el sistema, incluido el bono, y corrigió el código cada vez que la validación encontró un problema. \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-La distribución es de 50 puntos para cada integrante, y suma 100. El trabajo se dividió por rol y no por fase: María Alejandra trabajó del lado del negocio y de la validación, y Santiago del lado de la implementación. Con los criterios de la guía, los dos mostraron el mismo \textbf{compromiso} con el resultado (se hicieron todas las fases, incluido el bono); la \textbf{calidad} de cada aporte se apoya en el del otro, porque las preguntas de validación son las que hicieron visibles los errores de la implementación y la implementación es la que permitió medir los requerimientos; cada uno \textbf{cumplió} lo que se comprometió a entregar; y la \textbf{participación} fue equitativa en carga, aunque distinta en tipo de tarea.
+La distribución es de 50 puntos para cada integrante, y suma 100. El trabajo se dividió por rol y no por fase: María Alejandra trabajó del lado del negocio y de la validación, y Santiago del lado de la implementación. Con los criterios de la guía, los dos mostraron el mismo \textbf{compromiso} con el resultado (se implementaron las fases técnicas, incluida la solución híbrida del bono); la \textbf{calidad} de cada aporte se apoya en el del otro, porque las preguntas de validación son las que hicieron visibles los errores de la implementación y la implementación es la que permitió medir los requerimientos; cada uno \textbf{cumplió} lo que se comprometió a entregar; y la \textbf{participación} fue equitativa en carga, aunque distinta en tipo de tarea.
 
 \textbf{Problemas identificados en el equipo.} La división por rol hizo que cada integrante dependiera del otro para avanzar: las preguntas de validación y los documentos históricos tenían que estar listos antes de evaluar, y la redacción del informe tenía que esperar los resultados de las corridas, que se repitieron varias veces (el banco de preguntas, la caché y el agente del caso 8). Además, la reorganización final del repositorio dejó por un momento el PDF del informe sin figuras, y al cierre la llave del proveedor dejó de funcionar y hubo que reemplazarla antes de repetir las corridas del agente.
 
@@ -638,6 +706,7 @@ La distribución es de 50 puntos para cada integrante, y suma 100. El trabajo se
 \textbf{Herramienta} & \textbf{Tipo de uso} \\
 \midrule
 Claude Code (asistente de programación de Anthropic) & Revisión del enunciado, de la Entrega 1 y del corpus; propuesta de los requerimientos y de la arquitectura; generación del código de ingesta, RAG, prompting directo, agente, evaluación y gráficas; ejecución de las corridas; depuración; redacción del borrador de este informe y del póster. \\
+Codex (OpenAI) & Revisión editorial del informe y del póster final: claridad, consistencia entre resultados y conclusiones, referencias técnicas y documentación de ejecución. \\
 \cod{gpt-6-luna} (OpenAI) & Componente del sistema: transcribe las páginas, responde en los dos enfoques y es el modelo del agente. \\
 Qwen3-30B-A3B (pesos abiertos, en Ollama) & Componente del sistema: lee los comentarios de las encuestas dentro de \cod{temas\_del\_estudiante}. Experimento: generador, juez y agente frente a \cod{gpt-6-luna}. \\
 \cod{gpt-6-sol} (OpenAI) & Componente de la evaluación: juez de las respuestas. \\
@@ -645,7 +714,7 @@ Qwen3-30B-A3B (pesos abiertos, en Ollama) & Componente del sistema: lee los come
 \end{tabularx}
 \end{table}
 
-\textbf{Prompts utilizados.} Se resumen los cuatro encargos principales al asistente de programación. Cada uno reúne en un solo texto lo que se le pidió en varios mensajes de la sesión.
+\textbf{Prompts utilizados.} Se resumen los cuatro encargos principales de desarrollo y el encargo de revisión editorial. Cada uno reúne en un solo texto lo que se le pidió en varios mensajes de la sesión.
 
 \begin{enumerate}[leftmargin=1.5em,itemsep=4pt]
 \item \textbf{Artefactos del póster.} «Ayúdame a generar los artefactos del póster de la Entrega 2: 70\,×\,100 cm, impreso, con el amarillo y el negro de Uniandes. Quiero que se lea con este flujo: los actores de CupiTaller, los requerimientos de la Entrega 1, los datos y el modelo dimensional, los documentos del curso, el RAG, la entropía documental y el agente, y al final la respuesta para cada actor. Las figuras deben pesar más que el texto. Necesito estas figuras: el modelo dimensional completo tal como está en la bodega, con notación pata de gallo para las relaciones uno a muchos y líneas que muestren a qué llave llega cada una; la ocupación por semestre con un eje de tiempo continuo que deje ver los semestres sin datos; los temas de cada nivel, comparando el material de 2020-21 con el de 2026-20; los aciertos por pregunta de los tres sistemas; el costo por mil consultas; y las respuestas con y sin filtro de vigencia. Genera cada figura con código a partir de los datos y verifica que nada se desborde al exportar el PDF en tamaño real.»
@@ -654,33 +723,45 @@ Qwen3-30B-A3B (pesos abiertos, en Ollama) & Componente del sistema: lee los come
 \item \textbf{Un solo agente para los tres requerimientos.} «El caso de Pepito también es del agente híbrido: un tutor dice “quiero preparar la siguiente tutoría”, y para eso hay que mirar la bodega, la reserva y lo que el estudiante escribió, saber en qué nivel va y con eso decir qué temas preparar. No quiero un flujo aparte: debe ser el mismo agente que responde R1 y R2. Reimplementa, vuelve a correr todo y actualiza el informe y el póster.»
 \end{enumerate}
 
+El encargo de revisión editorial con Codex fue revisar el proyecto, especialmente la segunda entrega, para mejorar su escritura y consistencia.
+
 Los prompts del sistema están en el código y se pueden leer completos: las instrucciones de transcripción (\cod{src/entrega2/transcribir.py}), las reglas de respuesta (\cod{src/entrega2/enfoques.py}), las instrucciones del agente (\cod{src/entrega2/agente.py}), las del modelo local que extrae los temas (\cod{src/\allowbreak{}entrega2/\allowbreak{}reservas.py}) y las del juez (\cod{src/entrega2/juez.py}).
 
 \textbf{Análisis crítico del resultado.} Estas son las decisiones en que el equipo cambió la propuesta de la IA, y el concepto del curso que sustentó cada cambio.
 
-\begin{table}[H]\footnotesize\renewcommand{\arraystretch}{1.2}
-\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.13\textwidth}>{\raggedright\arraybackslash}p{0.2\textwidth}LL}
+{\footnotesize\renewcommand{\arraystretch}{1.2}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.12\textwidth}>{\raggedright\arraybackslash}p{0.19\textwidth}>{\raggedright\arraybackslash}p{0.35\textwidth}>{\raggedright\arraybackslash}p{0.24\textwidth}}
 \toprule
 \textbf{Decisión} & \textbf{Propuesta de la IA} & \textbf{Lo que decidió el equipo y por qué} & \textbf{Concepto del curso} \\
 \midrule
+\endhead
 Corpus & Usar solo los programas del curso, que son texto. & Incluir también las 56 presentaciones de clase: lo que un monitor puede explicar depende de lo que se ha enseñado en cada nivel (R1 y R3). Eso obligó a leer las imágenes con visión, porque el código está en capturas: con la capa de texto el RAG acertó 0 de 6 preguntas de imagen; con visión, 5 de 6. & Datos no estructurados y calidad de la ingesta: la capa bronce debe capturar todo el contenido de la fuente antes de modelarlo. \\
-Enfoque para R1 & Elegir el prompting directo, que acertó 26 de 26. & Elegir el RAG visual (23 de 26). Cuesta 71 veces menos por consulta sin caché y 7 con caché, mantiene 1.255 tokens por consulta aunque el corpus crezca y permite filtrar por vigencia y nivel. Para el negocio, tres preguntas de diferencia no pagan ese costo ni ese límite de crecimiento. & Matriz de decisión costo-beneficio y escalabilidad: ventana de contexto frente a recuperación. \\
-Índice vectorial & Usar otro tipo de índice. & Mantener HNSW: con un millón de vectores responde en 1,4 ms con recall de 0,97, sin entrenar el índice sobre los datos, como exige IVFFlat. IVFFlat necesitó 57 ms para el mismo recall y la cuantización binaria perdió la mitad de los vecinos (sección~\ref{sec:indices}). & Índices de vecinos aproximados en pgvector: la relación entre latencia, recall y memoria. \\
+Enfoque para R1 & Elegir el prompting directo, que acertó 26 de 26. & Elegir el RAG visual (23 de 26). En la evaluación, el prompting directo costó entre 7 y 71 veces lo que RAG, según la caché. Se priorizó un contexto acotado y filtros por vigencia y nivel, reconociendo las tres respuestas que RAG no resolvió por completo. & Matriz de decisión costo-beneficio y escalabilidad: ventana de contexto frente a recuperación. \\
+Índice vectorial & Usar otro tipo de índice. & Mantener HNSW: con un millón de vectores responde en 1,4 ms con recall de 0,97, sin entrenar el índice sobre los datos, como exige IVFFlat. IVFFlat necesitó 57 ms para un recall de 1,00 y la cuantización binaria perdió la mitad de los vecinos (sección~\ref{sec:indices}). & Índices de vecinos aproximados en pgvector: la relación entre latencia, recall y memoria. \\
 R3 & Un flujo aparte para preparar las tutorías, con pasos fijos y el modelo local redactando. & Un solo agente para los tres requerimientos: todos cruzan fuentes, y preparar una tutoría es otra pregunta al mismo sistema. El modelo local queda dentro de una herramienta, solo para leer los comentarios, porque no pueden salir del equipo (sección~\ref{sec:agente}). & Arquitectura híbrida con agentes que usan herramientas sobre el RAG y la bodega; lineamientos de privacidad sobre datos personales. \\
+Fuente de R3 & Leer las reservas y las encuestas de Silver, donde está el código del estudiante. & Agregar a Gold una dimensión seudónima del estudiante (\cod{dim\_estudiante}): el agente consume de la capa analítica, y el monitor solo necesita la hora de la reserva, no quién la hizo. Gold quedó con las mismas filas en los hechos y una relación nueva. & Arquitectura medallón: el consumo analítico se hace desde Gold. Seudonimización y minimización de datos personales. \\
 Póster & Reducir el contexto del negocio y de la bodega a una franja para dar espacio a los resultados. & Mantener los actores, las fuentes y la estructura del modelo dimensional: sin ellos no se entiende qué cruza el agente. & El modelo dimensional como base común: las dimensiones conformadas permiten cruzar reservas, encuestas y oferta. \\
 Bodega & Usar el Gold que había en disco. & Era anterior a las reglas R03, R06 y R07 (86.562 reservas). Se reconstruyó con el código final de la Entrega 1 hasta obtener las 83.894 reservas del informe anterior. & Reglas de negocio aplicadas en la transición Silver a Gold y conciliación entre capas. \\
-Costo del prompting directo & Medir el costo con la caché por defecto del proveedor. & La caché nunca se leía y la escritura tenía recargo. Con un punto de corte explícito el costo por consulta bajó de US\$\,0,0103 a 0,0011. & Costo de inferencia por tokens de entrada, de caché y de salida. \\
+Costo del prompting directo & Medir el costo con la caché por defecto del proveedor. & La caché se leyó en 1 de 35 llamadas preliminares y la escritura tenía recargo. Con un punto de corte explícito el costo por consulta bajó de US\$\,0,0103 a 0,0011. & Costo de inferencia por tokens de entrada, de caché y de salida. \\
 Banco de preguntas & Preguntas sobre el contenido vigente. & Agregar preguntas cuya respuesta cambió entre versiones, para medir la vigencia (sección~\ref{sec:poc}). & Entropía documental: versiones que se contradicen. \\
 \bottomrule
-\end{tabularx}
-\end{table}
+\end{longtable}}
 
 \textbf{Aportes propios.} El equipo eligió el dominio y el corpus, consiguió los documentos históricos, pidió etiquetarlos por versión, planteó el RAG visual, decidió que un solo agente atendiera los tres requerimientos y fijó el alcance.
 
 \begin{itemize}[leftmargin=1.5em,itemsep=2pt]
-\item \textbf{María Alejandra Pérez Petro.} Delimitó con la coordinación los tres requerimientos y los roles que se benefician, consiguió los documentos históricos y revisó el catálogo de vigencia. Formuló las preguntas de validación y sus respuestas esperadas, y ajustó las cuatro que pedían más de lo que preguntaban. Revisó a mano los veredictos del juez y las cifras del agente contra la bodega, y redactó y corrigió el informe y el póster sobre el borrador de la IA. Aprendizaje: un sistema con IA solo es tan bueno como las preguntas con que se valida, y la vigencia de un documento es una regla de negocio que alguien tiene que mantener.
-\item \textbf{Santiago Martinez Novoa.} Implementó y ajustó el código propuesto por la IA: la ingesta con visión, la base vectorial, los dos enfoques, el juez, la prueba de concepto, las vistas de la bodega y el agente. Corrigió la medición de costo (el punto de corte de la caché), reconstruyó el Gold con las reglas finales de la Entrega 1 agregó al agente el catálogo y el filtro de semestre para el caso 8, y las herramientas de reservas y temas para R3, con el modelo local para los comentarios. Aprendizajes: primero, la importancia de versionar los documentos para no perder información. El programa antiguo de Introducción a la Programación casi no se encontró y hubo que buscarlo en varios archivos locales; para el negocio es costoso no poder recuperar lo que regía antes. Segundo, la importancia de que la organización centralice su información para poder analizarla. Por ejemplo, la ocupación bajó en los dos últimos semestres, y una explicación posible es que el proyecto de cada nivel ya no tiene nota, así que menos estudiantes acuden a la tutoría; tener los datos reunidos y un tablero ayuda a descubrir esos puntos débiles o de cambio, que piden una decisión de la dirección basada en datos. Tercero, en lo técnico, que la ingesta pesa más que el enfoque y que un agente necesita herramientas y vistas diseñadas para él, no solo acceso a los datos.
+\item \textbf{María Alejandra Pérez Petro.} Delimitó con la coordinación los tres requerimientos y los roles que se benefician, consiguió los documentos históricos y revisó el catálogo de vigencia. Formuló las preguntas de validación y sus respuestas esperadas, y ajustó las cuatro que pedían más de lo que preguntaban. Revisó a mano los veredictos del juez y las cifras del agente contra la bodega, y redactó y corrigió el informe y el póster sobre el borrador de la IA. Aprendizaje: las preguntas de validación deben distinguir respuestas completas, parciales y sin respaldo; la vigencia documental debe mantenerse como una regla de negocio.
+\item \textbf{Santiago Martinez Novoa.} Implementó y ajustó el código propuesto por la IA: la ingesta con visión, la base vectorial, los dos enfoques, el juez, la prueba de concepto, las vistas de la bodega y el agente. Corrigió la medición de costo (el punto de corte de la caché), reconstruyó el Gold con las reglas finales de la Entrega 1, agregó al agente el catálogo y el filtro de semestre para el caso 8, y las herramientas de reservas y temas para R3, con el modelo local para los comentarios. Aprendizajes: primero, la importancia de versionar los documentos para no perder información. El programa antiguo de Introducción a la Programación casi no se encontró y hubo que buscarlo en varios archivos locales; para el negocio es costoso no poder recuperar lo que regía antes. Segundo, la importancia de que la organización centralice su información para poder analizarla. La menor ocupación observada en los últimos semestres plantea preguntas sobre la demanda y la oferta. El cambio en la calificación de los proyectos es una hipótesis por contrastar: los datos reunidos no permiten atribuirle la caída. Tercero, en lo técnico, que recuperar el contenido visual mejora las respuestas sobre imágenes y que las herramientas y vistas condicionan lo que el agente puede comprobar.
 \end{itemize}
 
+
+\begin{thebibliography}{9}
+\raggedright
+\bibitem{precios} OpenAI. \emph{API pricing}. Tarifas de tokens y caché. \url{https://developers.openai.com/api/docs/pricing}. Consulta: 29 de noviembre de 2026.
+\bibitem{luna} OpenAI. \emph{GPT-6 Luna model}. Ventana de contexto y configuración. \url{https://developers.openai.com/api/docs/models/gpt-6-luna}. Consulta: 29 de noviembre de 2026.
+\bibitem{e5} Intfloat. \emph{multilingual-e5-small}, ficha del modelo. \url{https://huggingface.co/intfloat/multilingual-e5-small}. Consulta: 29 de noviembre de 2026.
+\bibitem{pgvector} Pgvector. \emph{Vector similarity search for Postgres}, documentación de HNSW e IVFFlat. \url{https://github.com/pgvector/pgvector}. Consulta: 29 de noviembre de 2026.
+\bibitem{qwen} Qwen. \emph{Qwen3-30B-A3B} y \emph{Qwen3-30B-A3B-Instruct-2507}, fichas de los modelos. \url{https://huggingface.co/Qwen/Qwen3-30B-A3B}; \url{https://huggingface.co/Qwen/Qwen3-30B-A3B-Instruct-2507}. Consulta: 29 de noviembre de 2026.
+\end{thebibliography}
 
 \end{document}

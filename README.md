@@ -5,6 +5,7 @@ Proyecto del curso Modelado y Diseño de Datos (Uniandes, 2026-2) sobre las rese
 Todo vive en una sola estructura: `data/`, `docs/`, `src/`, `sql/`, `notebooks/` y `artifacts/`. Lo que pertenece a cada entrega se distingue por carpeta (`src/entrega1/`, `src/entrega2/`, `artifacts/entrega1/`, `artifacts/entrega2/`) o por prefijo (`e1_`, `e2_`) donde no hay subcarpetas. Ver [Estructura del repositorio](#estructura-del-repositorio).
 
 **Tabla de contenido**
+
 - [Entregables](#entregables)
   - [Entrega 1](#entrega-1)
   - [Entrega 2](#entrega-2)
@@ -24,6 +25,7 @@ Todo vive en una sola estructura: `data/`, `docs/`, `src/`, `sql/`, `notebooks/`
     - [Pasos](#pasos)
   - [Datos de la Entrega 2](#datos-de-la-entrega-2)
   - [Decisiones de diseño](#decisiones-de-diseño)
+  - [Recompilar el informe y el póster](#recompilar-el-informe-y-el-póster)
 - [Estructura del repositorio](#estructura-del-repositorio)
 
 
@@ -44,9 +46,9 @@ Requerimientos que cruzan los documentos del curso con la bodega de la Entrega 1
 | Producto | Archivo |
 |---|---|
 | **Informe** (LaTeX y PDF) | [`docs/entregables/e2_informe/informe.pdf`](docs/entregables/e2_informe/informe.pdf) |
-| **Póster** de 70 × 100 cm | [`docs/entregables/e2_poster/poster.pdf`](docs/entregables/e2_poster/poster.pdf). Fuente en `poster.html`; `src/auxiliar/e2_exportar_poster.sh` genera el PDF y `src/auxiliar/e2_medir_poster.sh` dice cuántos milímetros sobran o faltan en cada columna |
+| **Póster final** de 70 × 100 cm | [`docs/entregables/e2_poster/poster_corregido.pdf`](docs/entregables/e2_poster/poster_corregido.pdf). Fuente en [`poster_corregido.html`](docs/entregables/e2_poster/poster_corregido.html) |
 
-Los PDF, el póster y el tablero están versionados: se pueden abrir sin ejecutar nada. Para recompilar el informe o volver a exportar el póster hay que generar antes sus figuras y tabla (paso `update_documentation`), que quedan en `artifacts/entrega2/` y no se versionan. Ver [Recompilar informes y póster](#recompilar-informes-y-póster).
+Los PDF y el tablero están versionados y se pueden abrir sin ejecutar el proyecto. Las figuras, la tabla y los resultados finales de la Entrega 2 también están versionados en `artifacts/entrega2/`. Ver [Recompilar el informe y el póster](#recompilar-el-informe-y-el-póster). `poster.html` y `poster.pdf` conservan una versión anterior.
 
 # Qué necesitas según lo que quieras hacer
 
@@ -170,6 +172,7 @@ Requisitos del sistema:
 | Python 3.12 | Todo el código de la Entrega 2 | `brew install python@3.12` |
 | PostgreSQL 18 con pgvector | Base vectorial (pasos `indexar`, `evaluar`, `entropia`, `agente`) | `brew install postgresql@18 pgvector` |
 | LibreOffice | Convierte a PDF las presentaciones `.pptx` históricas; el comando `soffice` debe estar en el `PATH` | `brew install --cask libreoffice` |
+| Ollama con Qwen3-30B-A3B | Extrae localmente los temas de los comentarios para R3; se necesita al ejecutar ese caso del agente | El modelo y la URL se configuran con `MODELO_LOCAL` y `OLLAMA_URL` |
 | Conexión a internet | La primera vez, `sentence-transformers` descarga el modelo de embeddings `multilingual-e5-small` de Hugging Face, y se instala PyTorch (varios cientos de MB) | |
 
 En Linux hay que instalar los equivalentes (Postgres 18 y pgvector desde el repositorio de PostgreSQL, `libreoffice-impress`; los nombres de paquete varían) y apuntar `scripts/e2_postgres.sh` a los binarios con `PG_BIN=/usr/lib/postgresql/18/bin`. Ese script crea el clúster con la configuración regional `en_US.UTF-8`, que tiene que existir en el sistema.
@@ -195,15 +198,7 @@ python3 src/auxiliar/e2_update_documentation.py --solo temas modelo   # solo esa
 ```
 
 
-otros comandos utiles:
-```bash
-python3 src/main.py --entrega 2 --lista      # lista los pasos
-python3 src/main.py --entrega 2 --desde indexar
-python3 src/main.py --entrega 2 --solo temas modelo   # solo estos pasos
-```
-
-
-Sin documentos ni llave se pueden correr solo `temas` y `modelo`, que usan el catálogo versionado y el Gold de la Entrega 1 (con datos ficticios basta). Los pasos `catalogo`, `transcribir`, `indexar`, `evaluar`, `entropia` y `agente` necesitan los documentos y la llave, y los últimos cuatro, además, Postgres iniciado.
+Las tareas auxiliares `temas` y `modelo` se ejecutan con `src/auxiliar/e2_update_documentation.py --solo temas modelo`; no son pasos de `src/main.py`. Usan el catálogo versionado, el esquema de la bodega y el Gold de la Entrega 1, sin llamadas al modelo. `catalogo` necesita los documentos; `transcribir` también requiere la llave. `indexar` necesita documentos, transcripciones y Postgres; `evaluar`, `entropia` y `agente` requieren además acceso al modelo externo. R3 utiliza Ollama para leer los comentarios localmente.
 
 Los pasos que llaman al modelo guardan lo que producen (`data/plata/documentos/transcripciones/`, `artifacts/entrega2/resultados/`) y no repiten lo ya hecho. Para volver a responder y calificar: `python3 src/entrega2/evaluar.py --rehacer`.
 
@@ -237,17 +232,37 @@ Los enfoques están en `src/entrega2/enfoques.py`, el acceso a la base vectorial
 | Páginas renderizadas y transcripciones | `data/plata/documentos/paginas/`, `transcripciones/` | No: se derivan de los documentos |
 | Oferta y ocupación por semestre (de la Entrega 1) | `data/oro/oferta_por_periodo.csv` | Sí |
 | Copia de la bodega para el agente | `data/oro/bookeau_agente.sqlite3` | No: datos de estudiantes |
-| Resultados, figuras, tablas y gráficas del póster | `artifacts/entrega2/` | No: se generan al ejecutar |
+| Resultados finales, figuras, tablas y gráficas del póster | `artifacts/entrega2/` | Sí: la evidencia final y los recursos de los entregables están versionados; se pueden regenerar al ejecutar |
 
 Las trazas de los tres primeros intentos del caso 8 del agente, que el código actual ya no reproduce, se guardan junto al informe en `docs/entregables/e2_informe/ag-08_intentos_previos.json`.
 
 ## Decisiones de diseño
 
-- **La página es la unidad de chunking.** Una diapositiva es una idea. Solo se parten las páginas de más de 200 palabras (las del programa), entre líneas para no romper código ni tablas.
+- **La página es la unidad de fragmentación.** Se conserva el contexto de cada diapositiva. Las páginas de más de 200 palabras se dividen preferentemente entre líneas; una línea que exceda el límite se divide por palabras. El informe propone pasar a 450 tokens del modelo de embeddings, pero ese cambio aún no está aplicado al flujo principal.
 - **La visión se usa al ingerir, no al buscar.** Las presentaciones llevan el código como capturas de pantalla y el programa 2020-20 es un escaneo sin capa de texto. Transcribir cada página una vez permite seguir usando embeddings de texto y el esquema de pgvector del laboratorio del curso.
 - **Semestre, vigencia y nivel son columnas del documento.** Son los filtros que controlan qué versión puede recuperar el RAG, así que viven en `documentos` y no en un JSONB.
 - **El agente consulta vistas, no las tablas del modelo dimensional.** Las vistas resuelven los joins y nombran las columnas de forma que el modelo escriba SQL correcto. La conexión es de solo lectura, admite una sola sentencia `SELECT` y corta las consultas largas.
-- **Lo que sale hacia el modelo externo no lleva datos personales.** La copia de la bodega no tiene los comentarios abiertos de las encuestas, `dim_programa` está vedada y las portadas de las presentaciones históricas (nombre y correo de quien dictó la sección) se omiten.
+- **Los comentarios se procesan localmente.** La copia de la bodega excluye comentarios abiertos, el acceso a `dim_programa` está bloqueado y se omiten las portadas históricas con nombres y correos. R3 envía al agente seudónimos y temas extraídos por Qwen3. La instrucción prohíbe copiar nombres, pero la salida del modelo local no tiene una comprobación independiente de datos identificables.
+
+## Recompilar el informe y el póster
+
+Los comandos siguientes usan las figuras y tablas versionadas en `artifacts/entrega2/`; no requieren repetir las llamadas a los modelos. Para regenerar esos recursos se usa `python3 src/main.py --entrega 2 --solo update_documentation`, con los resultados, las fuentes y los servicios que consume ese paso.
+
+Para el informe se necesita XeLaTeX o Tectonic, pues utiliza `fontspec`. Desde la raíz del repositorio, con Tectonic y sus recursos ya descargados:
+
+```bash
+cd docs/entregables/e2_informe
+tectonic --only-cached --keep-logs informe.tex
+```
+
+Para el póster final, desde la raíz, se necesitan Chrome o Chromium y `pdfinfo`:
+
+```bash
+bash src/auxiliar/e2_exportar_poster.sh poster_corregido
+bash src/auxiliar/e2_medir_poster.sh poster_corregido
+```
+
+El primer comando genera `poster_corregido.pdf`, de una página de 70 × 100 cm. El segundo mide el espacio disponible en las columnas. Fuera de macOS, la variable `CHROME` debe indicar la ruta del navegador. Después de editar, conviene revisar visualmente ambos PDF para detectar recortes y referencias sin resolver.
 
 
 # Estructura del repositorio
@@ -259,7 +274,7 @@ src/           main.py (punto de entrada), entrega1/, entrega2/, auxiliar/ (cód
 sql/           DDL y consultas (prefijo e1_, e2_)
 scripts/       e2_postgres.sh
 notebooks/     cuadernos de la Entrega 1 (prefijo e1_)
-artifacts/     todo lo generado en ejecución: entrega1/ y entrega2/ (no se versiona)
+artifacts/     resultados generados: entrega1/ y entrega2/; incluye la evidencia final versionada de la Entrega 2
 ```
 
 | Carpeta | Contenido |

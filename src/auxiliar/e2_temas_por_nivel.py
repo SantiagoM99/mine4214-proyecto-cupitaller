@@ -159,7 +159,8 @@ def escribir_tabla(catalogo: list[Documento]) -> None:
     TABLA.parent.mkdir(parents=True, exist_ok=True)
     TABLA.write_text(
         '\\begin{longtable}{>{\\raggedleft\\arraybackslash}p{0.04\\textwidth}>{\\raggedright\\arraybackslash}p{0.46\\textwidth}>{\\raggedright\\arraybackslash}p{0.42\\textwidth}}\n'
-        '\\caption{Clases de 2026-20 y su versión en el material de 2020-21. Sin introducciones ni ejercicios.}\\label{tab:versiones} \\\\\n'
+        '\\caption{Clases de 2026-20 y su correspondencia en el material histórico disponible. Sin introducciones ni ejercicios. N: nivel.}\\label{tab:versiones} \\\\\n'
+        '\\toprule\n\\textbf{N} & \\textbf{Clase de 2026-20} & \\textbf{Versión en el material de 2020-21} \\\\\n\\midrule\n\\endfirsthead\n'
         '\\toprule\n\\textbf{N} & \\textbf{Clase de 2026-20} & \\textbf{Versión en el material de 2020-21} \\\\\n\\midrule\n\\endhead\n'
         + '\n'.join(filas) + '\n\\bottomrule\n\\end{longtable}\n',
         encoding='utf-8',

@@ -79,7 +79,7 @@ HECHOS = {
     'hecho_reserva': ('una reserva', [
         ('PK', 'id_reserva'), ('FK', 'sk_fecha_inicio'), ('FK', 'sk_fecha_fin'), ('FK', 'sk_fecha_llegada'),
         ('FK', 'sk_servicio'), ('FK', 'sk_modalidad'), ('FK', 'sk_estado'), ('FK', 'sk_programa'),
-        ('FK', 'sk_periodo'), ('FK', 'sk_hora_inicio'), DIVISOR,
+        ('FK', 'sk_periodo'), ('FK', 'sk_hora_inicio'), ('FK', 'sk_estudiante'), DIVISOR,
         MEDIDAS, ('', 'evento_reserva = 1'), ('', 'duracion_programada_minutos'), DIVISOR,
         DEGENERADOS, ('', 'fecha_inicio · fecha_fin (con hora)'), ('', 'fecha_llegada (con hora)'), ('', 'es_prioritaria'),
         LINEA_DE_LINAJE,
@@ -112,17 +112,18 @@ DIMENSIONES = {
     'dim_servicio': [('PK', 'sk_servicio'), ('', 'codigo_servicio'), ('', 'servicio_original')],
     'dim_modalidad': [('PK', 'sk_modalidad'), ('', 'tipo_horario_original'), ('', 'categoria_original')],
     'dim_estado': [('PK', 'sk_estado'), ('', 'estado_original'), ('', '› estado_analitico'), ('', '› grupo_estado')],
+    'dim_estudiante': [('PK', 'sk_estudiante'), ('', 'seudónimo: sin nombre,'), ('', 'correo ni código')],
     'dim_pregunta': [('PK', 'sk_pregunta'), ('', 'texto_pregunta'), ('', 'columna_plata'), ('', 'es_texto_libre'), ('', 'es_calificacion_tutor')],
 }
 
 COLUMNAS = [
-    ['hecho_reserva', 'hecho_oferta', 'dim_dia_semana'],
+    ['hecho_reserva', 'hecho_oferta', 'dim_dia_semana', 'dim_estudiante'],
     ['dim_fecha', 'dim_servicio', 'dim_modalidad', 'dim_estado', 'dim_programa', 'dim_periodo', 'dim_hora'],
     ['hecho_encuesta', 'dim_tipo_encuesta'],
     ['hecho_respuesta', 'dim_pregunta'],
 ]
 # Una dimensión en la misma columna que el único hecho que la usa se conecta por el canal de este lado.
-LADO_PROPIO = {'dim_dia_semana': 'izquierda', 'dim_tipo_encuesta': 'derecha', 'dim_pregunta': 'derecha'}
+LADO_PROPIO = {'dim_dia_semana': 'izquierda', 'dim_estudiante': 'izquierda', 'dim_tipo_encuesta': 'derecha', 'dim_pregunta': 'derecha'}
 # Llaves que apuntan a otra tabla de hechos: (hecho, columna) -> (hecho destino, columna destino).
 ENLACES_ENTRE_HECHOS = {
     ('hecho_encuesta', 'id_reserva'): ('hecho_reserva', 'id_reserva'),
@@ -564,7 +565,7 @@ def dibujar() -> str:
 def main() -> None:
     DESTINO.parent.mkdir(parents=True, exist_ok=True)
     DESTINO.write_text(dibujar(), encoding='utf-8')
-    print(f'{DESTINO.relative_to(RAIZ)}: 14 tablas y sus relaciones comprobadas contra {DDL.relative_to(RAIZ)}')
+    print(f'{DESTINO.relative_to(RAIZ)}: {len(HECHOS) + len(DIMENSIONES)} tablas y sus relaciones comprobadas contra {DDL.relative_to(RAIZ)}')
 
 
 if __name__ == '__main__':

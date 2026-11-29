@@ -2637,23 +2637,39 @@
     "traza": {
       "id": "ag-09",
       "tipo": "tutoria",
-      "pregunta": "Soy monitor. El 30 de noviembre de 2026 tengo tutoría con Pepito a las 10:00 y el curso va en el Nivel 2. ¿Qué temas preparo?",
-      "respuesta": "Pepito tiene la reserva del **30 de noviembre de 2026 a las 10:00** para **desarrollar un ejercicio en SeneCode**. En sus tutorías anteriores mencionó condicionales anidados, recorrer strings con `for` y contar caracteres; la comprensión promedio registrada fue **2,5/5**.\n\n1. **Condicionales** [nivel 2]. Repasa condicionales simples y compuestas para trabajar los condicionales anidados que mencionó.\n2. **Operaciones sobre cadenas de caracteres** [nivel 2]. Es la presentación vigente más pertinente para practicar el recorrido de strings y el conteo de caracteres.\n\nNo propongo un tema de ciclos `for`: no aparece como título de presentación vigente hasta el nivel 2. La búsqueda encontró material vigente de cadenas y condicionales, pero no confirma específicamente esos ciclos.",
+      "pregunta": "Soy monitor. El 30 de noviembre de 2026 tengo la tutoría de las 10:00 y el curso va en el Nivel 2. ¿Qué temas preparo?",
+      "respuesta": "Para la tutoría de las **10:00**, cuyo propósito es **desarrollar un ejercicio en Senecode**, prepararía:\n\n1. **Condicionales** [nivel 2]: para repasar la lógica de condiciones; el estudiante mencionó **condicionales anidados**.\n2. **Operaciones sobre cadenas de caracteres** [nivel 2]: para trabajar con strings; mencionó **contar caracteres en cadenas**.\n3. **Cadenas de caracteres** [nivel 2]: como apoyo para recorrer y analizar texto, relacionado con **ciclo `for` sobre strings**.\n\nSon presentaciones vigentes de nivel 2. No encontré en la búsqueda del material vigente una referencia explícita a ciclos `for` sobre strings; puedes confirmar ese aspecto al plantear el ejercicio. Los temas mencionados corresponden al nivel indicado por ti, así que no excluí ninguno por ser de un nivel posterior.",
       "pasos": [
         {
           "herramienta": "reservas_del_dia",
           "argumentos": {
             "fecha": "2026-11-30"
           },
-          "resultado": "{\"fecha\": \"2026-11-30\", \"reservas\": [{\"estudiante\": \"Pepito\", \"hora\": \"10:00\", \"proposito\": \"Desarrollar un ejercicio en senecode\", \"comentarios_anteriores\": 3}]}"
+          "resultado": "{\"fecha\": \"2026-11-30\", \"reservas\": [{\"reserva\": \"10:00\", \"proposito\": \"Desarrollar un ejercicio en senecode\", \"comentarios_anteriores\": 3}]}"
         },
         {
           "herramienta": "temas_del_estudiante",
           "argumentos": {
             "fecha": "2026-11-30",
-            "estudiante": "Pepito"
+            "reserva": "10:00"
           },
-          "resultado": "{\"estudiante\": \"Pepito\", \"temas_mencionados\": [\"condicionales anidados\", \"ciclo for sobre strings\", \"contar caracteres en texto\"], \"comprension_promedio_1_a_5\": 2.5, \"comentarios_leidos\": 3}"
+          "resultado": "{\"reserva\": \"10:00\", \"temas_mencionados\": [\"condicionales anidados\", \"ciclo for sobre strings\", \"contar caracteres en cadenas\"], \"comprension_promedio_1_a_5\": 2.5, \"comentarios_leidos\": 3}"
+        },
+        {
+          "herramienta": "listar_presentaciones",
+          "argumentos": {
+            "semestre": "2026-20",
+            "nivel": 1
+          },
+          "resultado": "{\"semestre\": \"2026-20\", \"nivel\": 1, \"vigente\": true, \"presentaciones\": [\"Descubriendo el mundo de la programación\", \"Valores y tipos de dato\", \"Declaración de variables, instrucción de asignación y tipado dinámico\", \"Expresiones, operadores aritméticos y operaciones sobre strings\", \"Conversion de tipos\", \"Funciones de Python (Matemáticas y de entrada-salida)\", \"Funciones y variables locales\", \"Ejercicios de funciones\", \"Estilo de programación\", \"Construcción e importación de módulos\", \"Separación entre interfaz de usuario y lógica del programa\"]}"
+        },
+        {
+          "herramienta": "listar_presentaciones",
+          "argumentos": {
+            "semestre": "2026-20",
+            "nivel": 2
+          },
+          "resultado": "{\"semestre\": \"2026-20\", \"nivel\": 2, \"vigente\": true, \"presentaciones\": [\"Introducción\", \"Booleanos y sus operadores\", \"Tablas de verdad y álgebra booleana\", \"Condicionales\", \"Leyes de De Morgan\", \"Cadenas de caracteres\", \"Operaciones sobre cadenas de caracteres\", \"Diccionarios operaciones básicas\", \"Diccionarios mutabilidad, borrado de datos y parámetros por referencia\", \"Ejercicio: Ocurrencias de cada dígito en un número usando diccionarios\", \"Diccionarios para manejar elementos con las mismas características\"]}"
         },
         {
           "herramienta": "listar_presentaciones",
@@ -2674,57 +2690,67 @@
         {
           "herramienta": "buscar_documentos",
           "argumentos": {
-            "consulta": "SeneCode ejercicios, condicionales anidados, ciclo for sobre strings y contar caracteres en texto",
+            "consulta": "Senecode, ejercicios de programación; condicionales anidados, ciclo for sobre strings y contar caracteres en cadenas. Material vigente de niveles 1 y 2.",
             "solo_vigentes": true,
             "semestre": "2026-20",
             "hasta_nivel": 2
           },
-          "resultado": "[1] Operaciones sobre cadenas de caracteres | Nivel 2 | semestre 2026-20, vigente | página 1\n# NIVEL 2\nOPERACIONES SOBRE CADENAS DE CARACTERES O STRINGS\n\n[2] Operaciones sobre cadenas de caracteres | Nivel 2 | semestre 2026-20, vigente | página 19\n# F-STRINGS\n\nLas marcas pueden contener también una especificación de formato.\n\nEn este caso van directamente al lado de los argumentos.\n\nLa especificación de formato controla cosas como:\n\n✓ Si el texto es alineado a la izquierda `<`, centrado `^`, o a la derecha `>`\n\n✓ El ancho reservado en la cadena resultante (un número como 10 por ejemplo)\n\n✓ El tipo de conversión (por ejemplo, `f` de float). Si el tipo de conversión es float, se pueden especificar la cantidad de decimales (ejemplo: `.3f` para 3 decimales)\n\n[Figura] Captura de consola con variables `n1` y `n2`, una f-string que calcula una potencia, una multiplicación y muestra el resultado con tres decimales.\n\n```python\nn1 = 4\n\nn2 = 5\n\ns3 = f\"2 ** 10 = {2 ** 10} y {n1} * {n2} = {(n1 * n2):.3f}\"\n\nprint (s3)\n2 ** 10 = 1024 y 4 * 5 = 20.000\n```\n\n[3] Operaciones sobre cadenas de caracteres | Nivel 2 | semestre 2026-20, vigente | página 21\n# MÁS EJEMPLOS\n\nEn caso de necesitar algo más sofisticado teclee  \nhelp('FORMATTING') en la consola de Spyder y ahí  \nencontrará toda la información\n\n[Figura] Ícono de información dentro de un círculo.\n\n[4] Cadenas de caracteres | Nivel 2 | semestre 2026-20, vigente | página 1\n# NIVEL 2\n\nCADENAS DE CARACTERES O STRINGS\n\n[Figura] Portátil con código en pantalla y una taza al fondo.\n\n[5] Operaciones sobre cadenas de caracteres | Nivel 2 | semestre 2026-20, vigente | página 6\n# CADENAS DE CARACTERES – REPASO Y OTRAS FUNCIONES\n\n✓ Operador `+` (concatenación de cadenas)  \n✓ Operador `*` (repetición de cadena)  \n✓ `int` (conversión de cadena a entero)  \n✓ `float` (conversión de cadena a flotante)  \n✓ `str` (conversión de entero o flotante a cadena)  \n✓ `ord` (conversión de una cadena compuesta de un único carácter a código ascii –entero)  \n✓ `chr` (conversión de un entero a una cadena con el carácter que tiene a dicho entero como código ASCII)\n\n## FUNCIONES PROPIAS\n\nSi `a` es una cadena:\n\n✓ `a.lower()` devuelve una nueva cadena con los caracteres de `a` convertidos en minúscula  \n✓ `a.upper()` devuelve una nueva cadena con los caracteres de `a` convertidos en mayúscula  \n✓ `a.title()` devuelve una cadena en la que toda palabra de `a` empieza por mayúscula  \n✓ `a.swapcase()` devuelve una nueva cadena con los caracteres en minúscula convertidos a mayúscula y viceversa"
+          "resultado": "[1] Cadenas de caracteres | Nivel 2 | semestre 2026-20, vigente | página 1\n# NIVEL 2\n\nCADENAS DE CARACTERES O STRINGS\n\n[Figura] Portátil con código en pantalla y una taza al fondo.\n\n[2] Operaciones sobre cadenas de caracteres | Nivel 2 | semestre 2026-20, vigente | página 1\n# NIVEL 2\nOPERACIONES SOBRE CADENAS DE CARACTERES O STRINGS\n\n[3] Operaciones sobre cadenas de caracteres | Nivel 2 | semestre 2026-20, vigente | página 19\n# F-STRINGS\n\nLas marcas pueden contener también una especificación de formato.\n\nEn este caso van directamente al lado de los argumentos.\n\nLa especificación de formato controla cosas como:\n\n✓ Si el texto es alineado a la izquierda `<`, centrado `^`, o a la derecha `>`\n\n✓ El ancho reservado en la cadena resultante (un número como 10 por ejemplo)\n\n✓ El tipo de conversión (por ejemplo, `f` de float). Si el tipo de conversión es float, se pueden especificar la cantidad de decimales (ejemplo: `.3f` para 3 decimales)\n\n[Figura] Captura de consola con variables `n1` y `n2`, una f-string que calcula una potencia, una multiplicación y muestra el resultado con tres decimales.\n\n```python\nn1 = 4\n\nn2 = 5\n\ns3 = f\"2 ** 10 = {2 ** 10} y {n1} * {n2} = {(n1 * n2):.3f}\"\n\nprint (s3)\n2 ** 10 = 1024 y 4 * 5 = 20.000\n```\n\n[4] Introducción | Nivel 2 | semestre 2026-20, vigente | página 2\n# ¿QUÉ VAMOS A APRENDER EN N2?\n\n- El tipo de dato booleano y sus operadores\n- Expresiones relacionales y lógicas\n- Instrucciones condicionales simples y compuestas (Posibles casos distintos en la solución de un problema)\n- Operaciones sobre cadenas de caracteres\n- Diccionarios como estructura para almacenar y manejar datos\n\n[5] Condicionales | Nivel 2 | semestre 2026-20, vigente | página 1\n# NIVEL 2\nINSTRUCCIONES CONDICIONALES\n\n[Figura] Portátil con código en pantalla, una persona usando el teclado y un ícono naranja."
         },
         {
           "herramienta": "buscar_documentos",
           "argumentos": {
-            "consulta": "En Nivel 2, ciclos o iteraciones for sobre cadenas de caracteres/strings, recorrer caracteres y contar caracteres en un texto; condicionales anidados.",
+            "consulta": "Bucles o ciclos for en Python, especialmente recorrer strings caracter por caracter y contar los caracteres de una cadena; condicionales anidados.",
             "solo_vigentes": true,
             "semestre": "2026-20",
             "hasta_nivel": 2
           },
-          "resultado": "[1] Cadenas de caracteres | Nivel 2 | semestre 2026-20, vigente | página 1\n# NIVEL 2\n\nCADENAS DE CARACTERES O STRINGS\n\n[Figura] Portátil con código en pantalla y una taza al fondo.\n\n[2] Operaciones sobre cadenas de caracteres | Nivel 2 | semestre 2026-20, vigente | página 1\n# NIVEL 2\nOPERACIONES SOBRE CADENAS DE CARACTERES O STRINGS\n\n[3] Condicionales | Nivel 2 | semestre 2026-20, vigente | página 1\n# NIVEL 2\nINSTRUCCIONES CONDICIONALES\n\n[Figura] Portátil con código en pantalla, una persona usando el teclado y un ícono naranja.\n\n[4] Introducción | Nivel 2 | semestre 2026-20, vigente | página 1\n# NIVEL 2\nINTRODUCCIÓN\nTOMANDO DECISIONES\n\n[Figura] Fotografía de una persona usando un computador portátil con código en pantalla.\n\n[5] Introducción | Nivel 2 | semestre 2026-20, vigente | página 2\n# ¿QUÉ VAMOS A APRENDER EN N2?\n\n- El tipo de dato booleano y sus operadores\n- Expresiones relacionales y lógicas\n- Instrucciones condicionales simples y compuestas (Posibles casos distintos en la solución de un problema)\n- Operaciones sobre cadenas de caracteres\n- Diccionarios como estructura para almacenar y manejar datos"
+          "resultado": "[1] Cadenas de caracteres | Nivel 2 | semestre 2026-20, vigente | página 1\n# NIVEL 2\n\nCADENAS DE CARACTERES O STRINGS\n\n[Figura] Portátil con código en pantalla y una taza al fondo.\n\n[2] Cadenas de caracteres | Nivel 2 | semestre 2026-20, vigente | página 7\n# EJEMPLOS\n\n```python\na = \"una\\ncadena\"\nprint(a,\"\\n\")\n\nb = \"uno\\tdos\\ttres\"\nprint(b,\"\\n\")\n\nc = \"1\\t2\\t3\"\nprint(c,\"\\n\")\n\nprint(\"aa\\tbb\\tcc\\nxx\\tyy\\tzz\\n\")\n\nprint(\"Una \\\"cosa\\\" rara.\\n\")\n\nprint(\"a\\\\b\\n\")\n\nprint(\"a\\\nb\\n\")\n\nprint(\"a\\\n    b\\n\")\n\nprint(\"Una\\ncadena que\\nocupa varias líneas\\n\")\n\nprint(\"\"\"Una\n     cadena que\n     ocupa varias líneas\\n\"\"\")\n```\n\n```text\nIn [24]: runfile('C:/Users/Mhernandez/Desktop/IP/N2-C3')\nuna\ncadena\n\nuno     dos     tres\n\n1       2       3\n\naa      bb      cc\nxx      yy      zz\n\nUna \"cosa\" rara.\n\na\\b\n\nab\n\na       b\n\nUna\ncadena que\nocupa varias líneas\n\nUna\n     cadena que\n     ocupa varias líneas\n```\n\n[3] Operaciones sobre cadenas de caracteres | Nivel 2 | semestre 2026-20, vigente | página 9\n# INMUTABILIDAD\n\n✓ Cuando en Python se construye una cadena no puede cambiar su contenido\n\n✓ Si queremos hacerle un cambio, lo único que Python puede hacer es construir una nueva cadena con los cambios\n\n```python\nIn [1]: original = \"texto original\"\n   ...: minusculas = original.lower()\n   ...: print(\"Son iguales:\", original == minusculas)\n   ...: print(\"Son el mismo:\", original is minusculas)\nSon iguales: True\nSon el mismo: False\n```\n\n[4] Operaciones sobre cadenas de caracteres | Nivel 2 | semestre 2026-20, vigente | página 1\n# NIVEL 2\nOPERACIONES SOBRE CADENAS DE CARACTERES O STRINGS\n\n[5] Operaciones sobre cadenas de caracteres | Nivel 2 | semestre 2026-20, vigente | página 7\n# MÉTODOS PARA MANIPULAR CADENAS\n\n- Los datos de tipo String permiten invocar unas funciones especiales: los denominados «métodos». Los métodos son funciones especiales, pues se invocan del siguiente modo:\n- String.método(argumento 1, argumento2...)\n\n[Figura] Captura de terminal que muestra la asignación de una cadena a `ss`, su conversión a mayúsculas con `upper()` y luego a minúsculas con `lower()`.\n\n```python\nss = \"Hola, mundo!\"\ntt = ss.upper()\ntt\n```\n\n```text\n'HOLA, MUNDO!'\n```\n\n```python\nll = tt.lower()\nll\n```\n\n```text\n'hola, mundo!'\n```\n\nupper: devuelve una nueva cadena con los caracteres de ss convertidos en mayúscula\n\nlower: devuelve una nueva cadena con los caracteres de tt convertidos en minúscula"
+        },
+        {
+          "herramienta": "buscar_documentos",
+          "argumentos": {
+            "consulta": "En el material vigente de nivel 2, ejemplos o explicación de ciclo for / iteración sobre cadenas y conteo de caracteres; ejercicios con condicionales anidados.",
+            "solo_vigentes": true,
+            "semestre": "2026-20",
+            "hasta_nivel": 2
+          },
+          "resultado": "[1] Cadenas de caracteres | Nivel 2 | semestre 2026-20, vigente | página 1\n# NIVEL 2\n\nCADENAS DE CARACTERES O STRINGS\n\n[Figura] Portátil con código en pantalla y una taza al fondo.\n\n[2] Operaciones sobre cadenas de caracteres | Nivel 2 | semestre 2026-20, vigente | página 1\n# NIVEL 2\nOPERACIONES SOBRE CADENAS DE CARACTERES O STRINGS\n\n[3] Operaciones sobre cadenas de caracteres | Nivel 2 | semestre 2026-20, vigente | página 19\n# F-STRINGS\n\nLas marcas pueden contener también una especificación de formato.\n\nEn este caso van directamente al lado de los argumentos.\n\nLa especificación de formato controla cosas como:\n\n✓ Si el texto es alineado a la izquierda `<`, centrado `^`, o a la derecha `>`\n\n✓ El ancho reservado en la cadena resultante (un número como 10 por ejemplo)\n\n✓ El tipo de conversión (por ejemplo, `f` de float). Si el tipo de conversión es float, se pueden especificar la cantidad de decimales (ejemplo: `.3f` para 3 decimales)\n\n[Figura] Captura de consola con variables `n1` y `n2`, una f-string que calcula una potencia, una multiplicación y muestra el resultado con tres decimales.\n\n```python\nn1 = 4\n\nn2 = 5\n\ns3 = f\"2 ** 10 = {2 ** 10} y {n1} * {n2} = {(n1 * n2):.3f}\"\n\nprint (s3)\n2 ** 10 = 1024 y 4 * 5 = 20.000\n```\n\n[4] Condicionales | Nivel 2 | semestre 2026-20, vigente | página 1\n# NIVEL 2\nINSTRUCCIONES CONDICIONALES\n\n[Figura] Portátil con código en pantalla, una persona usando el teclado y un ícono naranja.\n\n[5] Operaciones sobre cadenas de caracteres | Nivel 2 | semestre 2026-20, vigente | página 21\n# MÁS EJEMPLOS\n\nEn caso de necesitar algo más sofisticado teclee  \nhelp('FORMATTING') en la consola de Spyder y ahí  \nencontrará toda la información\n\n[Figura] Ícono de información dentro de un círculo."
         }
       ],
       "uso": {
-        "tokens_entrada": 13449,
-        "tokens_en_cache": 11869,
-        "tokens_escritos_en_cache": 1565,
-        "tokens_salida": 435,
-        "segundos": 7.63
+        "tokens_entrada": 29632,
+        "tokens_en_cache": 24697,
+        "tokens_escritos_en_cache": 4905,
+        "tokens_salida": 573,
+        "segundos": 19.0
       }
     },
     "rubrica": {
-      "fundamentada": 2,
+      "fundamentada": 1,
       "responde": 2,
       "cita": 1,
-      "motivo": "Los datos de la reserva, los temas previos y el promedio 2,5/5 coinciden con las herramientas; las recomendaciones se apoyan en las presentaciones vigentes de Nivel 2. Responde qué preparar y advierte que el material encontrado no confirma ciclos for. Menciona títulos de presentaciones, pero no cita explícitamente las fuentes de la reserva ni de los antecedentes de Pepito."
+      "motivo": "La preparación propuesta se apoya en la reserva, los temas mencionados por el estudiante y los títulos del material vigente. Sin embargo, no hay respaldo para afirmar que todos los temas mencionados, en particular el ciclo `for` sobre strings, correspondan al nivel 2. Responde qué preparar y nombra presentaciones, pero no cita las herramientas de reservas y comentarios de donde obtiene los datos de la tutoría."
     }
   },
   "agente|ag-09|qwen3-instruct": {
     "traza": {
-      "respuesta": "1. Condicionales [Nivel 2] – motivado por el propósito de la reserva: \"Desarrollar un ejercicio en senecode\", que requiere aplicar condicionales en un contexto práctico.  \n2. Operaciones sobre cadenas de caracteres [Nivel 2] – relacionado con \"ciclo for sobre strings\" y \"contar caracteres en texto\", temas mencionados por Pepito con comprensión promedio baja (2.5).  \n3. Diccionarios operaciones básicas [Nivel 2] – por su relevancia en el ejercicio \"Ocurrencias de cada dígito en un número usando diccionarios\", que combina diccionarios y ciclos, y puede apoyar el desarrollo de su ejercicio.  \n\nSe dejó fuera \"Condicionales anidados\" (tema mencionado por Pepito) porque está en el Nivel 3 y el curso actualmente está en el Nivel 2.",
+      "respuesta": "1. **Condicionales anidados** [Condicionales, Nivel 2] – El estudiante mencionó este tema en encuestas anteriores con una comprensión promedio de 2.5, lo que indica necesidad de refuerzo; además, el propósito de la tutoría es desarrollar un ejercicio en Senecode, donde este tema es clave.\n\n2. **Ciclo for sobre strings** [Operaciones sobre cadenas de caracteres, Nivel 2] – El estudiante lo mencionó en encuestas anteriores, y está directamente relacionado con el uso de ciclos en cadenas, que es parte fundamental del tema de manipulación de strings.\n\n3. **Contar caracteres en texto** [Ejercicio: Ocurrencias de cada dígito en un número usando diccionarios, Nivel 2] – Aunque no es un tema explícito en la lista de presentaciones, este ejercicio ilustra el uso de diccionarios para contar ocurrencias, que es un uso avanzado de diccionarios; el estudiante mencionó este concepto, lo que sugiere interés o dificultad en aplicar diccionarios a problemas de conteo.\n\nSe dejó fuera el tema **diccionarios mutabilidad, borrado de datos y parámetros por referencia** porque, aunque está en el nivel 2, no fue mencionado por el estudiante y el curso actualmente se enfoca en aplicaciones prácticas más que en conceptos de mutabilidad.",
       "pasos": [
         {
           "herramienta": "reservas_del_dia",
           "argumentos": {
             "fecha": "2026-11-30"
           },
-          "resultado": "{\"fecha\": \"2026-11-30\", \"reservas\": [{\"estudiante\": \"Pepito\", \"hora\": \"10:00\", \"proposito\": \"Desarrollar un ejercicio en senecode\", \"comentarios_anteriores\": 3}]}"
+          "resultado": "{\"fecha\": \"2026-11-30\", \"reservas\": [{\"reserva\": \"10:00\", \"proposito\": \"Desarrollar un ejercicio en senecode\", \"comentarios_anteriores\": 3}]}"
         },
         {
           "herramienta": "temas_del_estudiante",
           "argumentos": {
-            "estudiante": "Pepito",
-            "fecha": "2026-11-30"
+            "fecha": "2026-11-30",
+            "reserva": "10:00"
           },
-          "resultado": "{\"estudiante\": \"Pepito\", \"temas_mencionados\": [\"condicionales anidados\", \"ciclo for sobre strings\", \"contar caracteres en texto\"], \"comprension_promedio_1_a_5\": 2.5, \"comentarios_leidos\": 3}"
+          "resultado": "{\"reserva\": \"10:00\", \"temas_mencionados\": [\"condicionales anidados\", \"ciclo for sobre strings\", \"contar caracteres en texto\"], \"comprension_promedio_1_a_5\": 2.5, \"comentarios_leidos\": 3}"
         },
         {
           "herramienta": "listar_presentaciones",
@@ -2736,69 +2762,54 @@
         }
       ],
       "uso": {
-        "tokens_entrada": 11076,
+        "tokens_entrada": 5574,
         "tokens_en_cache": 0,
         "tokens_escritos_en_cache": 0,
-        "tokens_salida": 320,
-        "segundos": 17.01
+        "tokens_salida": 438,
+        "segundos": 23.41
       }
     },
     "rubrica": {
       "fundamentada": 0,
-      "responde": 1,
-      "cita": 0,
-      "motivo": "Inventa que «condicionales anidados» pertenece al Nivel 3 y lo excluye, aunque Pepito lo mencionó y la presentación de Condicionales figura en Nivel 2. Tampoco hay respaldo para afirmar que el ejercicio de Senecode requiere condicionales o diccionarios. Sugiere algunos temas pertinentes, pero omite uno señalado por el estudiante y no cita las fuentes de sus datos."
+      "responde": 2,
+      "cita": 1,
+      "motivo": "Propone temas concretos para preparar, pero presenta como hechos afirmaciones no respaldadas: que los temas se mencionaron en encuestas, que los condicionales son clave para el ejercicio en Senecode y que el curso se enfoca actualmente en aplicaciones prácticas. El 2.5 sí aparece en la herramienta, pero es un promedio general, no específico de condicionales. Cita títulos de presentaciones, aunque no identifica las herramientas de donde salen los datos del estudiante y la reserva."
     }
   },
   "agente|ag-09|qwen3-razonador": {
     "traza": {
-      "respuesta": "1. **Condicionales** (Nivel 2)  \n   *Motivo: Pepito mencionó \"condicionales anidados\", tema cubierto en la presentación vigente de Nivel 2.*  \n2. **Operaciones sobre cadenas de caracteres** (Nivel 2)  \n   *Motivo: Pepito mencionó \"ciclo for sobre strings\" y \"contar caracteres en texto\", ambos incluidos en la presentación vigente de Nivel 2.*  \n\n*Nota: Los temas mencionados no requieren Nivel 3 (ej: \"diccionarios\") ni temas anteriores a Nivel 1.*",
+      "respuesta": "1. Condicionales [Nivel 2]  \n   Motivo: El estudiante mencionó \"condicionales anidados\" en encuestas anteriores (comprensión promedio 2.5/5).  \n2. Operaciones sobre cadenas de caracteres [Nivel 2]  \n   Motivo: El estudiante mencionó \"ciclo for sobre strings\" y \"contar caracteres en texto\" (comprensión promedio 2.5/5).  \n\n*Nota: Los temas mencionados corresponden a presentaciones vigentes en Nivel 2 (2026-20). No se incluyeron temas de Nivel 3 o superior, ya que el curso está en Nivel 2.*",
       "pasos": [
-        {
-          "herramienta": "reservas_del_dia",
-          "argumentos": {
-            "fecha": "2026-11-30"
-          },
-          "resultado": "{\"fecha\": \"2026-11-30\", \"reservas\": [{\"estudiante\": \"Pepito\", \"hora\": \"10:00\", \"proposito\": \"Desarrollar un ejercicio en senecode\", \"comentarios_anteriores\": 3}]}"
-        },
         {
           "herramienta": "temas_del_estudiante",
           "argumentos": {
-            "estudiante": "Pepito",
-            "fecha": "2026-11-30"
+            "fecha": "2026-11-30",
+            "reserva": "10:00"
           },
-          "resultado": "{\"estudiante\": \"Pepito\", \"temas_mencionados\": [\"condicionales anidados\", \"ciclo for sobre strings\", \"contar caracteres en texto\"], \"comprension_promedio_1_a_5\": 2.5, \"comentarios_leidos\": 3}"
+          "resultado": "{\"reserva\": \"10:00\", \"temas_mencionados\": [\"condicionales anidados\", \"ciclo for sobre strings\", \"contar caracteres en texto\"], \"comprension_promedio_1_a_5\": 2.5, \"comentarios_leidos\": 3}"
         },
         {
           "herramienta": "listar_presentaciones",
           "argumentos": {
             "semestre": "2026-20",
-            "nivel": 1
-          },
-          "resultado": "{\"semestre\": \"2026-20\", \"nivel\": 1, \"vigente\": true, \"presentaciones\": [\"Descubriendo el mundo de la programación\", \"Valores y tipos de dato\", \"Declaración de variables, instrucción de asignación y tipado dinámico\", \"Expresiones, operadores aritméticos y operaciones sobre strings\", \"Conversion de tipos\", \"Funciones de Python (Matemáticas y de entrada-salida)\", \"Funciones y variables locales\", \"Ejercicios de funciones\", \"Estilo de programación\", \"Construcción e importación de módulos\", \"Separación entre interfaz de usuario y lógica del programa\"]}"
-        },
-        {
-          "herramienta": "listar_presentaciones",
-          "argumentos": {
-            "nivel": 2,
-            "semestre": "2026-20"
+            "nivel": 2
           },
           "resultado": "{\"semestre\": \"2026-20\", \"nivel\": 2, \"vigente\": true, \"presentaciones\": [\"Introducción\", \"Booleanos y sus operadores\", \"Tablas de verdad y álgebra booleana\", \"Condicionales\", \"Leyes de De Morgan\", \"Cadenas de caracteres\", \"Operaciones sobre cadenas de caracteres\", \"Diccionarios operaciones básicas\", \"Diccionarios mutabilidad, borrado de datos y parámetros por referencia\", \"Ejercicio: Ocurrencias de cada dígito en un número usando diccionarios\", \"Diccionarios para manejar elementos con las mismas características\"]}"
         }
       ],
       "uso": {
-        "tokens_entrada": 20333,
+        "tokens_entrada": 13019,
         "tokens_en_cache": 0,
         "tokens_escritos_en_cache": 0,
-        "tokens_salida": 3418,
-        "segundos": 107.53
+        "tokens_salida": 4459,
+        "segundos": 239.75
       }
     },
     "rubrica": {
-      "fundamentada": 0,
-      "responde": 1,
-      "cita": 0,
-      "motivo": "Propone dos temas pertinentes, pero afirma sin respaldo que los ciclos `for` y el conteo de caracteres están incluidos en una presentación, y sitúa erróneamente los diccionarios en Nivel 3 cuando figuran en Nivel 2. No cita una presentación concreta ni las herramientas de donde obtiene los datos."
+      "fundamentada": 1,
+      "responde": 2,
+      "cita": 1,
+      "motivo": "Los temas, las presentaciones vigentes y el promedio 2.5/5 coinciden con las herramientas. Sin embargo, no consta que las menciones provengan de «encuestas anteriores». Responde qué preparar para Nivel 2. Identifica las presentaciones por título, pero no cita la herramienta que aportó los temas del estudiante ni una vista o tabla para cada dato."
     }
   }
 }

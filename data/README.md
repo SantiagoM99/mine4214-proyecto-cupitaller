@@ -9,7 +9,7 @@ Para reproducir la Entrega 1:
 
 ## Datos ficticios para probar el flujo
 
-`python3 src/main.py --dummy` genera libros de Excel inventados (sin información personal) en `data/bronce/dummy/` y ejecuta todo el pipeline sobre ellos. Los libros se guardan en `data/bronce/dummy/` (no toca `data/bronce/Bookeau/`) y el resto del flujo es el mismo: Silver en `data/plata/`, Gold en `data/oro/` y evidencia y tablero en `artifacts/entrega1/`. Por eso **reemplaza los resultados que hubiera**; para volver a los reales basta ejecutar `python3 src/main.py` sin `--dummy`. Los libros ficticios sí se pueden versionar.
+`python3 src/main.py --dummy` usa los libros de Excel ficticios de `data/bronce/dummy/` y los genera si faltan. Silver queda en `data/plata/`, Gold en `data/oro/`, la evidencia en `artifacts/entrega1/` y el tablero en `docs/entregables/e1_tablero/`. Esta ejecución **reemplaza los resultados anteriores**. Para volver a los datos reales, se ejecuta `python3 src/main.py` sin `--dummy`. Los libros ficticios están versionados; `--regenerar-dummy` permite crearlos de nuevo.
 
 ## Documentos de la Entrega 2
 

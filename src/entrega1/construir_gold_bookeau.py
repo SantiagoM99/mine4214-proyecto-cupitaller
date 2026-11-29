@@ -8,6 +8,7 @@ traceable. The offer (horarios) loads hecho_oferta, one row per period, weekday 
 The academic period lives only in dim_periodo.
 """
 import csv
+import hashlib
 import json
 import sqlite3
 from collections import Counter, defaultdict
@@ -105,6 +106,11 @@ def build():
     states=dimension('dim_estado','sk_estado',['estado_original','estado_analitico'],[(r['estado_reserva'],estado_analitico(r)) for r in reservations])
     for row in tables['dim_estado']:row['grupo_estado']=grupo_estado(row['estado_original'],row['estado_analitico'])
     programs=dimension('dim_programa','sk_programa',['programa_normalizado'],[(r['programa_normalizado'] or 'No informado',) for r in reservations],unknown=('No informado',))
+    # R3 (Entrega 2) necesita las encuestas anteriores del estudiante de cada reserva. Gold no guarda
+    # quién es: la llave se numera por el hash del código, para no revelar su orden, y el código no se escribe.
+    codes=sorted({r['codigo_usuario'] for r in reservations},key=lambda c:hashlib.sha256(c.encode()).hexdigest())
+    students={code:i for i,code in enumerate(codes,1)}
+    tables['dim_estudiante']=[{'sk_estudiante':i} for i in students.values()]
     survey_types=dimension('dim_tipo_encuesta','sk_tipo_encuesta',['grupo_fuente','etapa'],[(g,'posterior' if 'satisfaccion' in f else 'previa') for g,f in GROUPS.items() if g!='Reservas'])
     mapping=load(ROOT/'artifacts/entrega1/limpieza/diccionario_columnas.csv')
     survey_question_map=defaultdict(list)
@@ -123,7 +129,7 @@ def build():
     fact_reservations=[]
     for r in reservations:
         k=keys(r)
-        row={'id_reserva':r['id_reserva'],**k,'sk_fecha_fin':int(datetime.fromisoformat(r['fecha_fin']).strftime('%Y%m%d')),'sk_fecha_llegada':int(datetime.fromisoformat(r['fecha_llegada']).strftime('%Y%m%d')) if r['fecha_llegada'] else None,'fecha_inicio':r['fecha_inicio'],'fecha_fin':r['fecha_fin'],'fecha_llegada':r['fecha_llegada'] or None,'duracion_programada_minutos':float(r['duracion_programada_minutos']) if r['duracion_programada_minutos'] else None,'es_prioritaria':bool_value(r['es_prioritaria']),'evento_reserva':1,'archivo_origen':r['archivo_origen'],'hoja_origen':r['hoja_origen'],'fila_excel':int(r['fila_excel']),'banderas_calidad_json':r['banderas_calidad_json']}
+        row={'id_reserva':r['id_reserva'],**k,'sk_estudiante':students[r['codigo_usuario']],'sk_fecha_fin':int(datetime.fromisoformat(r['fecha_fin']).strftime('%Y%m%d')),'sk_fecha_llegada':int(datetime.fromisoformat(r['fecha_llegada']).strftime('%Y%m%d')) if r['fecha_llegada'] else None,'fecha_inicio':r['fecha_inicio'],'fecha_fin':r['fecha_fin'],'fecha_llegada':r['fecha_llegada'] or None,'duracion_programada_minutos':float(r['duracion_programada_minutos']) if r['duracion_programada_minutos'] else None,'es_prioritaria':bool_value(r['es_prioritaria']),'evento_reserva':1,'archivo_origen':r['archivo_origen'],'hoja_origen':r['hoja_origen'],'fila_excel':int(r['fila_excel']),'banderas_calidad_json':r['banderas_calidad_json']}
         fact_reservations.append(row)
     tables['hecho_reserva']=fact_reservations
     fact_surveys=[];fact_answers=[];reconciliation=[]

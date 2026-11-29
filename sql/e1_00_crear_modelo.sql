@@ -7,6 +7,8 @@ CREATE TABLE dim_servicio(sk_servicio INTEGER PRIMARY KEY, codigo_servicio TEXT,
 CREATE TABLE dim_modalidad(sk_modalidad INTEGER PRIMARY KEY, tipo_horario_original TEXT, categoria_original TEXT, UNIQUE(tipo_horario_original,categoria_original));
 CREATE TABLE dim_estado(sk_estado INTEGER PRIMARY KEY, estado_original TEXT NOT NULL, estado_analitico TEXT NOT NULL, grupo_estado TEXT NOT NULL CHECK(grupo_estado IN ('Atendida','No asistió','Cola','Cola a reserva','Cancelada')), UNIQUE(estado_original, estado_analitico));
 CREATE TABLE dim_programa(sk_programa INTEGER PRIMARY KEY, programa_normalizado TEXT UNIQUE NOT NULL);
+-- Estudiante seudonimizado: solo la llave subrogada, sin nombre, correo ni código (Entrega 2, R3).
+CREATE TABLE dim_estudiante(sk_estudiante INTEGER PRIMARY KEY);
 CREATE TABLE dim_tipo_encuesta(sk_tipo_encuesta INTEGER PRIMARY KEY, grupo_fuente TEXT UNIQUE NOT NULL, etapa TEXT NOT NULL);
 CREATE TABLE dim_pregunta(sk_pregunta INTEGER PRIMARY KEY, columna_plata TEXT UNIQUE NOT NULL, texto_pregunta TEXT NOT NULL, es_texto_libre INTEGER CHECK(es_texto_libre IN (0,1)), es_calificacion_tutor INTEGER CHECK(es_calificacion_tutor IN (0,1)));
 CREATE TABLE hecho_reserva(
@@ -14,7 +16,7 @@ CREATE TABLE hecho_reserva(
  sk_fecha_llegada INTEGER REFERENCES dim_fecha, sk_hora_inicio INTEGER NOT NULL REFERENCES dim_hora,
  sk_periodo INTEGER NOT NULL REFERENCES dim_periodo, sk_servicio INTEGER NOT NULL REFERENCES dim_servicio,
  sk_modalidad INTEGER NOT NULL REFERENCES dim_modalidad, sk_estado INTEGER NOT NULL REFERENCES dim_estado,
- sk_programa INTEGER NOT NULL REFERENCES dim_programa,
+ sk_programa INTEGER NOT NULL REFERENCES dim_programa, sk_estudiante INTEGER NOT NULL REFERENCES dim_estudiante,
  fecha_inicio TEXT NOT NULL, fecha_fin TEXT NOT NULL, fecha_llegada TEXT,
  duracion_programada_minutos REAL CHECK(duracion_programada_minutos>=0), es_prioritaria INTEGER CHECK(es_prioritaria IN (0,1)),
  evento_reserva INTEGER NOT NULL DEFAULT 1 CHECK(evento_reserva=1),

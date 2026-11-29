@@ -961,7 +961,7 @@ APO 1 (histórico) & 4.220 & 4,86 & 2,0\% \\
 
 \begin{itemize}[leftmargin=1.5em,itemsep=2pt]
 \item La satisfacción es alta (media 4,74; 81,8\% de cincos). La señal útil está en el 5,7\% de calificaciones de 1 a 3.
-\item \textbf{Normal pico tiene casi el doble de calificaciones bajas que Normal} (9,2\% frente a 4,7\%). Es coherente con una sesión en semana de alta demanda: más carga para el monitor y menos tiempo por estudiante.
+\item \textbf{Normal pico tiene casi el doble de calificaciones bajas que Normal} (9,2\% frente a 4,7\%). Esta diferencia coincide con las semanas de mayor demanda, pero los datos no permiten atribuirla a la carga del monitor ni al tiempo disponible por estudiante.
 \item \textbf{Las calificaciones bajas pasaron de cerca del 2\% (2018 y 2019, APO) a cerca del 7,5\% (2023 a 2025, IP y EDA)}, con un máximo de 14,9\% en 202210. El cambio coincide con la transición de APO a IP y con cambios en el formulario. No lo atribuimos solo al servicio, pero es el período que la coordinación académica debería revisar primero.
 \item La completitud de la pregunta de calificación es del 70,3\%. Como la encuesta es voluntaria, los resultados describen a quienes respondieron.
 \end{itemize}
@@ -975,7 +975,7 @@ APO 1 (histórico) & 4.220 & 4,86 & 2,0\% \\
 \midrule
 \endhead
 Cada indicador se calcula sobre una sola tabla de hechos, a la granularidad correcta & Inasistencia y cola: un conteo (\texttt{COUNT}) sobre \texttt{hecho\_\allowbreak{}reserva} agrupado por \texttt{dim\_\allowbreak{}estado}. Calificaciones: \texttt{hecho\_\allowbreak{}encuesta} filtrado a la encuesta posterior. Ningún indicador cruza dos tablas de hechos fila a fila. \\
-Los filtros son coherentes entre los dos análisis & Fecha (con su período), servicio y modalidad son dimensiones compartidas: el mismo filtro significa lo mismo en ambas secciones. \\
+Los filtros son coherentes entre los dos análisis & Fecha, período, servicio y modalidad son dimensiones compartidas: el mismo filtro significa lo mismo en ambas secciones. \\
 Los denominadores son explícitos & Las reglas R01, R04, R06 y R07 son atributos de la dimensión Estado (\texttt{estado\_\allowbreak{}analitico}, \texttt{grupo\_\allowbreak{}estado}) y R02 y R03 son filtros de carga; las consultas solo agrupan por esos atributos. El tablero muestra el número de casos (\emph{n}) junto a cada porcentaje. \\
 Se puede pasar del resumen al detalle & Las jerarquías permiten ir de tipo de período a período, de franja a hora y de grupo de estado a estado original. Por ejemplo, la proporción en cola es 9,4\% en intersemestrales frente a 12,3\% y 12,0\% en los semestres 1 y 2. \\
 El tablero no tiene que corregir problemas de calidad & Las exclusiones e inconsistencias se resuelven en Silver y Gold; el tablero solo suma y agrupa. \\
@@ -1091,7 +1091,7 @@ La distribución es de 50 puntos para cada integrante, y suma 100.
 
 \textbf{Problemas identificados en el equipo:} las definiciones de la coordinación llegaron mientras ya se modelaba (la cola no ocupa cupo, el alcance a reservas de tutorías, el significado de «Cola cancelada por reservación» y los horarios de oferta), por lo que el modelo, las cifras y los tableros se recalcularon varias veces.
 
-\textbf{Estrategias para la Entrega 2:} preguntar con mayor tiempo a la coordinación cualquier duda con respecto al significado de los datos y las reglas de negocio. Proponer analisis que permitan aprovechar la información en texto libre, como son las respuestas a las preguntas abiertas de la encuesta y los comentarios de los estudiantes en la reserva.
+\textbf{Estrategias para la Entrega 2:} consultar a la coordinación las definiciones de los datos y las reglas de negocio antes de modelar. Proponer análisis de las respuestas abiertas de las encuestas y de los comentarios asociados a las reservas.
 \subsection{Uso de inteligencia artificial generativa}
 
 \textbf{Uso dado.} Usamos un asistente de programación con inteligencia artificial generativa para tres tareas: (i) escribir los programas que leen los archivos de Excel, perfilan los datos (calculan sus estadísticas), los limpian y los cargan en la capa Gold; (ii) generar el tablero; y (iii) revisar detalles del modelo dimensional. El diseño del modelo dimensional fue obra del equipo; la herramienta solo apoyó su revisión.

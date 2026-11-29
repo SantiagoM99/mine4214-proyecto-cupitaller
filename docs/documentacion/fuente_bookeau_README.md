@@ -1,38 +1,25 @@
-Este `README` tiene el propósito de explicar el contenido y procesamiento de los datos de obtenidos desde Bookeau para las tutorías de CupiTaller.
+# Fuente de datos: Bookeau
 
+Bookeau registra las reservas y encuestas de las tutorías de CupiTaller. La coordinación entrega los archivos Excel por período en `data/bronce/Bookeau/`. La capa Bronze conserva esos archivos; Silver normaliza sus columnas y formatos, y Gold aplica las reglas de negocio para los análisis.
 
-- [Encuesta Reserva Express](#encuesta-reserva-express)
-- [Encuesta Reserva Normal](#encuesta-reserva-normal)
-- [Encuesta Express](#encuesta-express)
-- [Encuesta Normal](#encuesta-normal)
-- [Reservas](#reservas)
+## Encuestas previas a la reserva
 
+La carpeta `data/bronce/Bookeau/Encuesta Reserva Express` contiene las respuestas previas a una tutoría Express. `data/bronce/Bookeau/Encuesta Reserva Normal` contiene las respuestas previas a una tutoría Normal de Introducción a la Programación. Estas encuestas registran el propósito de la sesión y la aceptación de las condiciones del servicio.
 
-# Encuesta Reserva Express
-Los datos de la carpeta `data/bronce/Bookeau/Encuesta Reserva Express` son archivos Excel que contienen las respuestas de los estudiantes a la encuesta previa a la reserva de una tutoria de 30 minutos (tutorias "express").
+Las encuestas previas tienen registros desde octubre de 2019 y no cubren todos los períodos de Reservas. No debe interpretarse la ausencia de un archivo como ausencia de solicitudes.
 
-La carpeta contiene un archivo excel por cada semestre desde 201620 hasta 202610.
-    
-# Encuesta Reserva Normal
-Los datos de la carpeta `data/bronce/Bookeau/Encuesta Reserva Normal` son archivos Excel que contienen las respuestas de los estudiantes a la encuesta previa a la reserva de una tutoria de 1 hora (tutoria "normal").
+## Encuestas de satisfacción
 
-La carpeta contiene un archivo excel por cada semestre desde 201620 hasta 202610.
+Las carpetas `data/bronce/Bookeau/Encuesta Express` y `data/bronce/Bookeau/Encuesta Normal` contienen las respuestas posteriores a las tutorías de cada modalidad. Incluyen la calificación de la ayuda del tutor y comentarios sobre el curso y la sesión. Algunos archivos están vacíos; las respuestas disponibles no representan necesariamente a todos los estudiantes atendidos.
 
-# Encuesta Express
-Los datos de la carpeta `data/bronce/Bookeau/Encuesta Express` son archivos Excel que contienen las respuestas de los estudiantes a las encuestas sobre la satisfacción con las tutorias de 30 minutos (tutorias "express").
+## Reservas
 
-La carpeta contiene un archivo excel por cada semestre desde 201620 hasta 202610.
+La carpeta `data/bronce/Bookeau/Reservas` contiene las solicitudes de tutoría, su fecha, servicio, modalidad y estado. Los nombres de archivo identifican el período: por ejemplo, `Reservas202010.xlsx` corresponde a 2020-10. La exportación incluye solicitudes en cola y cancelaciones, por lo que una fila no equivale a una tutoría realizada.
 
-# Encuesta Normal
-Los datos de la carpeta `data/bronce/Bookeau/Encuesta Normal` son archivos Excel que contienen las respuestas de los estudiantes a las encuestas sobre la satisfacción con las tutorias de 1 hora (tutoria "normal").
+## Horarios y oferta
 
-La carpeta contiene un archivo excel por cada semestre desde 201620 hasta 202610.
+La carpeta `data/bronce/Bookeau/horarios` contiene la oferta agregada por período, día de la semana y hora. Registra cupos disponibles y reservados, asistencias, inasistencias, cancelaciones y lista de espera para la categoría Tutor Presencial. Su grano es una franja del período, no una sesión en una fecha concreta.
 
----
-# Reservas
-Los datos en la carpeta `data/bronce/Bookeau/Reservas` son archivos Excel que contienen las reservas solicitadas por los estudiantes para las tutorías de CupiTaller.
+## Procesamiento y acceso
 
-La carpeta contiene un archivo excel por cada semestre desde 201620 hasta 202610.
-
-Cada archivo tiene la misma estructura y su nombre corresponde al semestre que representa, por ejemplo, `Reservas202010.xlsx` es para las reservas a CupiTaller en el semestre 202010.
-]
+Los archivos de reservas y encuestas contienen identificadores y comentarios de estudiantes y monitores; los datos reales no se distribuyen en el repositorio. Las instrucciones para ejecutar el flujo con datos reales o ficticios están en [Datos](../../data/README.md). Las reglas de negocio y las definiciones de los indicadores están en el [README del proyecto](../../README.md#reglas-de-negocio).

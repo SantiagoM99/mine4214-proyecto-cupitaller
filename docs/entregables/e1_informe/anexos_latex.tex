@@ -340,7 +340,7 @@ Reservada & 201 & 154 & 47 & 76,62\% \\
 \endgroup
 
 
-Casos para revisión (no son errores confirmados ni se descartan): 32 estados de cancelación con marca de llegada, 8 «Finalizada» sin llegada y 9 «No asistió» con llegada, en total 49. Los faltantes de llegada y de prestador dependen del estado de la cita. Una marca de llegada no define por sí sola que la sesión se completó, y la falta de llegada no se convierte en inasistencia de manera automática. Para ninguno de los 12 estados existe una definición oficial de si es terminal ni de si pertenece al denominador de asistencia o cancelación; salvo la agrupación R01, todos conservan su etiqueta original.
+Casos para revisión (no son errores confirmados ni se descartan): 32 estados de cancelación con marca de llegada, 8 «Finalizada» sin llegada y 9 «No asistió» con llegada, en total 49. Los faltantes de llegada y de prestador dependen del estado de la cita. Una marca de llegada no define por sí sola que la sesión se completó, y la falta de llegada no se convierte en inasistencia de manera automática. Silver conserva las etiquetas originales y la agrupación R01. En Gold, las reglas R04, R06 y R07 definen los grupos analíticos, las cancelaciones y el tratamiento de las reservas abiertas; el estado original se mantiene para trazabilidad.
 
 \subsection*{C.5 Diccionario de variables}
 
@@ -526,7 +526,7 @@ Prestador del servicio & 82 (1,07\%) & 144 (0,96\%) & 67 (0,99\%) & 257 (1,57\%)
 \endgroup
 
 
-Las fechas, la categoría, el tipo de horario, el servicio y el código de servicio no tienen diferencias. Las diferencias en estado, usuario, programa y prestador no demuestran errores por sí solas: podrían deberse a actualizaciones posteriores o a variantes de representación. Falta definir con el responsable una fuente de referencia y una regla de conciliación antes de sobrescribir atributos.
+Las fechas, la categoría, el tipo de horario, el servicio y el código de servicio no tienen diferencias. Las diferencias en estado, usuario, programa y prestador no demuestran errores por sí solas: podrían deberse a actualizaciones posteriores o a variantes de representación. En Gold se usan los atributos de la reserva enlazada; las diferencias con la encuesta se conservan para trazabilidad, como se describe en C.12.
 
 \textbf{Pares de estados que difieren entre la reserva y la encuesta}
 
@@ -1419,24 +1419,24 @@ Otros desacuerdos mezclan elogios con problemas de conexión, sugerencias de mej
 
 \textbf{Tablero por monitor y revisión humana.} El explorador local permite filtrar por monitor, período, servicio, modalidad y clasificación, buscar dentro del comentario, consultar temas y corregir etiquetas durante la sesión. Muestra por defecto los comentarios revisados y expone conteos, no porcentajes, porque la muestra revisada es estratificada. Se preparó una muestra de 150 comentarios (30 por categoría automática, con semilla fija) para etiquetado humano; sus etiquetas siguen vacías. La coincidencia de esa muestra no equivaldría a precisión poblacional.
 
-\section*{Anexo E · Reglas pendientes de confirmar y estado del proyecto}
+\section*{Anexo E · Alcance de las reglas y estado del proyecto}
 
 \textbf{Reglas que requieren confirmación de la fuente}
 
 \begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
-\item La diferencia técnica entre «Finalizada» y «Realizada» y la clasificación de los demás estados. Hoy solo se adopta R01 como equivalencia de trabajo aportada por la coordinación.
-\item La población elegible para las tasas de asistencia y cancelación, el tratamiento de la cola y el momento en que se registra la llegada.
+\item La diferencia técnica de origen entre «Finalizada» y «Realizada». La regla R01 las agrupa para el análisis; R04, R06 y R07 definen los demás grupos analíticos sin borrar las etiquetas originales.
+\item El momento exacto en que Bookeau registra la llegada. La población del análisis y el tratamiento de la cola ya están definidos por R03 y R04.
 \item El criterio de encuesta «Inválida», la población invitada y si la encuesta es obligatoria.
 \item Los catálogos históricos de servicios y modalidades, el significado de los períodos y la zona horaria de las marcas de tiempo.
 \item Los cuestionarios y escalas por período, y si la exportación usa etiquetas actuales para respuestas históricas.
-\item La fuente de referencia y el momento de actualización de los atributos de reserva repetidos en las encuestas.
+\item El momento de actualización de los atributos repetidos en las encuestas. Gold toma la reserva enlazada como referencia y conserva las diferencias.
 \item Por qué «Cupos reservados» vale 0 en 201620 y 201710, y por qué en 5 franjas supera por un cupo a los «Cupos disponibles».
-\item La regla R05: que el reporte de horarios cubre solo la categoría Tutor Presencial.
+\item La cobertura histórica de los reportes de horarios. La regla R05 ya delimita su uso a la categoría Tutor Presencial.
 \end{enumerate}
 
-Mientras se confirman, pueden presentarse el volumen de eventos, la agenda programada, las distribuciones de etiquetas y las calificaciones del subconjunto documentado. Los roles destinatarios de los análisis son propuestos: no se ha confirmado el organigrama ni se ha entrevistado al responsable de la fuente.
+Los indicadores se calculan con las reglas R01 a R07 documentadas en el informe. Las dudas restantes afectan la interpretación histórica y la calidad de la fuente; no sustituyen esas definiciones operativas. Los análisis se dirigen a la coordinación de CupiTaller y a la coordinación académica.
 
-\textbf{Limitaciones de los datos.} La oferta existe solo como resumen por semestre, día y hora de la categoría Tutor Presencial (sin oferta por fecha concreta, servicio ni modalidad), y no hay fin efectivo de la sesión, respuestas del tutor como fuente separada, ni versiones certificadas del cuestionario. No se publican ocupación ni demanda insatisfecha fuera de las franjas con datos. Tampoco hay notas académicas ni medidas objetivas de aprendizaje, costos o ingresos, de modo que los datos no permiten medir impacto causal en el aprendizaje, rentabilidad ni uso de capacidad. Para medir la ocupación por sesión harían falta registros de las sesiones ofrecidas por fecha, con capacidad y cambios de disponibilidad; su granularidad sería distinta de la franja semanal y el modelo no fabrica esos eventos.
+\textbf{Limitaciones de los datos.} La oferta existe solo como resumen por semestre, día y hora de la categoría Tutor Presencial (sin oferta por fecha concreta, servicio ni modalidad), y no hay fin efectivo de la sesión, respuestas del tutor como fuente separada, ni versiones certificadas del cuestionario. No se publican ocupación ni demanda insatisfecha fuera de las franjas con datos. Tampoco hay notas académicas ni medidas objetivas de aprendizaje, costos o ingresos, de modo que los datos no permiten medir impacto causal en el aprendizaje, rentabilidad ni uso efectivo de la capacidad por sesión. Para medir la ocupación por sesión harían falta registros de las sesiones ofrecidas por fecha, con capacidad y cambios de disponibilidad; su granularidad sería distinta de la franja semanal y el modelo no fabrica esos eventos.
 
 \textbf{Estado de las tareas de la entrega}
 
@@ -1458,12 +1458,12 @@ Modelo: granularidad, hechos, dimensiones y criterios de calidad & Hecho \\
 Transformación Silver a Gold con conciliación & Hecho \\
 Tablero local revisado visualmente y respuestas documentadas & Hecho \\
 Cuadernos ejecutados e informe con tablas, diagramas y capturas & Hecho \\
-Confirmar integrantes, contexto organizacional y roles destinatarios & Pendiente \\
+Documentar integrantes, contexto organizacional y roles destinatarios & Hecho \\
 Revisar los casos marcados y completar reglas operativas de limpieza & Pendiente \\
 Confirmar con la fuente reglas operativas, catálogos y formularios históricos & Pendiente \\
 Confirmar con la coordinación el significado de los cupos disponibles (capacidad total de la franja) & Hecho \\
 Validar con la coordinación la interpretación de los resultados & Pendiente \\
-Completar integrantes, contribuciones y distribución de los 100 puntos, y revisión final & Pendiente \\
+Documentar integrantes, contribuciones y distribución de los 100 puntos & Hecho \\
 \bottomrule
 \end{longtable}
 \endgroup

@@ -46,31 +46,31 @@
   "agente": {
     "gpt-6-luna": {
       "casos": 9,
-      "fundamentada": 15,
+      "fundamentada": 14,
       "responde": 16,
       "cita": 13,
       "maximo_por_criterio": 18,
-      "pasos_promedio": 3.9,
-      "segundos_mediana": 7.6,
+      "pasos_promedio": 4.2,
+      "segundos_mediana": 7.8,
       "sin_respuesta": 0
     },
     "qwen3-instruct": {
       "casos": 9,
       "fundamentada": 1,
-      "responde": 8,
-      "cita": 5,
+      "responde": 9,
+      "cita": 6,
       "maximo_por_criterio": 18,
       "pasos_promedio": 2.8,
-      "segundos_mediana": 18.5,
+      "segundos_mediana": 20.3,
       "sin_respuesta": 0
     },
     "qwen3-razonador": {
       "casos": 9,
-      "fundamentada": 2,
-      "responde": 10,
-      "cita": 6,
+      "fundamentada": 3,
+      "responde": 11,
+      "cita": 7,
       "maximo_por_criterio": 18,
-      "pasos_promedio": 2,
+      "pasos_promedio": 1.8,
       "segundos_mediana": 85.7,
       "sin_respuesta": 0
     }

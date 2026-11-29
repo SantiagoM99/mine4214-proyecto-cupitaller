@@ -4,11 +4,11 @@ El modelo decide qué herramienta usar en cada paso:
   buscar_documentos       base vectorial de programas y presentaciones (RAG)
   listar_presentaciones   catálogo: presentaciones de un semestre y un nivel
   consultar_bodega        SQL de solo lectura sobre el modelo dimensional de la Entrega 1
-  reservas_del_dia        quién reservó un día y para qué
-  temas_del_estudiante    temas que el estudiante mencionó en encuestas anteriores
+  reservas_del_dia        las reservas de un día, por hora, y para qué son
+  temas_del_estudiante    temas que mencionó en encuestas anteriores quien tiene una reserva
 
-Las dos últimas leen texto libre con datos personales: corren en el equipo, y la segunda
-usa el modelo local para que al agente solo le lleguen nombres de temas (ver reservas.py).
+Las dos últimas leen del Gold completo, que tiene texto libre: corren en el equipo, y la
+segunda usa el modelo local para que al agente solo le lleguen nombres de temas (ver reservas.py).
 
     python3 src/entrega2/agente.py "¿Qué tipos de tutoría ofrece CupiTaller y cuáles se usan hoy?"
 """
@@ -41,14 +41,14 @@ Herramientas:
 - buscar_documentos: programas del curso y presentaciones de clase, de varios semestres. Cada resultado indica su semestre y si está vigente. hasta_nivel deja solo el material de ese nivel o de niveles anteriores.
 - listar_presentaciones: títulos de las presentaciones de un semestre y un nivel, en orden de clase. Sirve para saber qué temas tiene un nivel; la búsqueda solo trae pasajes sueltos.
 - consultar_bodega: SQL (SQLite, solo SELECT) sobre la bodega descrita abajo.
-- reservas_del_dia: estudiantes con reserva de IP en una fecha, con su hora y el propósito de la reserva.
-- temas_del_estudiante: temas del curso que un estudiante mencionó en encuestas de tutorías anteriores y su comprensión promedio (1 a 5).
+- reservas_del_dia: reservas de IP de una fecha, identificadas por su hora, con el propósito de cada una.
+- temas_del_estudiante: temas del curso que quien tiene una reserva mencionó en encuestas de tutorías anteriores y su comprensión promedio (1 a 5).
 
 Cómo trabajar:
 1. Si la pregunta menciona una regla, una política o un contenido del curso, búscalo en los documentos. Si aparecen versiones de semestres distintos, identifica cuál está vigente y qué cambió.
 2. Si la pregunta compara versiones del curso (qué cambió en un nivel), lista las presentaciones de ese nivel en cada semestre y usa buscar_documentos en el semestre viejo para comprobar los temas que solo aparezcan en la lista nueva: un título distinto no prueba que el tema falte, puede estar dentro de otra presentación. Advierte que del material viejo no se tiene el curso completo.
 3. Si la pregunta se puede comprobar con datos, consulta la bodega. Escribe consultas agregadas (GROUP BY) en lugar de traer filas sueltas, y corrige la consulta si devuelve un error.
-4. Si un monitor prepara una tutoría: busca al estudiante en reservas_del_dia, pide sus temas con temas_del_estudiante, lista las presentaciones vigentes de cada nivel hasta el nivel en que va el curso y busca en los documentos con hasta_nivel. La bodega no registra el nivel del curso: lo indica quien pregunta. Propón de 1 a 3 temas; cada uno es el título exacto de una presentación vigente de ese nivel o de uno anterior. Si el estudiante mencionó algo de un nivel posterior, dilo y no lo propongas.
+4. Si un monitor prepara una tutoría: busca la reserva por su hora en reservas_del_dia, pide los temas con temas_del_estudiante, lista las presentaciones vigentes de cada nivel hasta el nivel en que va el curso y busca en los documentos con hasta_nivel. La bodega no registra el nivel del curso: lo indica quien pregunta. Propón de 1 a 3 temas; cada uno es el título exacto de una presentación vigente de ese nivel o de uno anterior. Si el estudiante mencionó algo de un nivel posterior, dilo y no lo propongas.
 5. No afirmes nada que no venga de una herramienta. Si las fuentes no alcanzan para responder, dilo.
 
 Respuesta final, en español y en prosa breve:
@@ -114,7 +114,7 @@ HERRAMIENTAS = [
     {
         'type': 'function',
         'name': 'reservas_del_dia',
-        'description': 'Estudiantes con reserva de tutoría de IP en una fecha: seudónimo, hora y propósito de la reserva.',
+        'description': 'Reservas de tutoría de IP en una fecha: hora de cada reserva y su propósito.',
         'strict': True,
         'parameters': {
             'type': 'object',
@@ -126,15 +126,15 @@ HERRAMIENTAS = [
     {
         'type': 'function',
         'name': 'temas_del_estudiante',
-        'description': 'Temas del curso que un estudiante con reserva ese día mencionó en encuestas de tutorías anteriores.',
+        'description': 'Temas del curso que quien tiene una reserva ese día mencionó en encuestas de tutorías anteriores.',
         'strict': True,
         'parameters': {
             'type': 'object',
             'properties': {
                 'fecha': {'type': 'string', 'description': 'Fecha de la reserva, AAAA-MM-DD.'},
-                'estudiante': {'type': 'string', 'description': 'Seudónimo que devuelve reservas_del_dia.'},
+                'reserva': {'type': 'string', 'description': 'La reserva como la nombra reservas_del_dia, por ejemplo «10:00».'},
             },
-            'required': ['fecha', 'estudiante'],
+            'required': ['fecha', 'reserva'],
             'additionalProperties': False,
         },
     },
@@ -169,7 +169,7 @@ def _ejecutar(conexion: psycopg.Connection, herramienta: str, argumentos: dict) 
     elif herramienta == 'reservas_del_dia':
         salida = reservas_del_dia(argumentos['fecha'])
     elif herramienta == 'temas_del_estudiante':
-        salida = temas_mencionados(argumentos['fecha'], argumentos['estudiante'])
+        salida = temas_mencionados(argumentos['fecha'], argumentos['reserva'])
     else:
         salida = consultar(argumentos['sql'])
     return json.dumps(salida, ensure_ascii=False)

@@ -355,7 +355,7 @@ def grafica_chunking() -> None:
             y += 1
         y += 0.35
 
-    figura, (recuperacion, correctas) = lienzo(118, 1, 2, sharey=True, gridspec_kw={'wspace': 0.12, 'left': 0.3, 'right': 0.97})
+    figura, (recuperacion, correctas) = lienzo(100, 1, 2, sharey=True, gridspec_kw={'wspace': 0.12, 'left': 0.3, 'right': 0.97})
     recuperacion.axvline(hoy['sinteticas']['recuperacion_k5_pct'], color=TINTA, linewidth=1.2, linestyle=(0, (3, 2)))
     correctas.axvspan(min(correctas_de_hoy) - 0.15, max(correctas_de_hoy) + 0.15, color=GRIS_CLARO, zorder=0)
     correctas.text(max(correctas_de_hoy) + 0.3, y - 1.35, 'la de hoy,\nrepetida', ha='left', va='center',
@@ -390,7 +390,7 @@ def grafica_indices() -> None:
     filas = leer_json(DIR_EXPERIMENTOS / 'indices.json', [])
     series = (('Sin índice', 'Sin índice', TINTA, '-'), ('HNSW', 'HNSW (m=16, ef_construction=64), ef_search=40', '#b38f00', '-'),
               )
-    figura, ejes = lienzo(88)
+    figura, ejes = lienzo(78)
     for nombre, prefijo, color, estilo in series:
         puntos = [f for f in filas if f['configuracion'].startswith(prefijo) and not f['configuracion'].endswith('probes=1')]
         puntos.sort(key=lambda f: f['vectores'])
@@ -410,10 +410,96 @@ def grafica_indices() -> None:
     guardar(figura, 'indices')
 
 
+# ---- Modelo dimensional en estrellas (los de la Entrega 1, con los colores del póster) ----
+
+# Cada estrella: hecho, dimensiones alrededor (nombre y, si la FK cumple varios roles, sus roles),
+# ancho del lienzo y radio horizontal en mm, y ángulo de la primera dimensión. Una dimensión con
+# varios roles lleva una línea por rol: es una relación distinta por cada FK (comentario de la
+# Entrega 1). Los ángulos dejan libre el paso de la flecha de encuesta a respuesta.
+ESTRELLAS = (
+    ('reserva', 'hecho_reserva', (('Fecha', ('inicio', 'fin', 'llegada')), ('Programa', ()), ('Estado', ()), ('Modalidad', ()),
+                                  ('Servicio', ()), ('Período', ()), ('Hora', ()), ('Estudiante\n(seudónimo)', ())), 150, 58, 180),
+    ('encuesta', 'hecho_encuesta', (('Tipo de\nencuesta', ()), ('Fecha', ()), ('Hora', ()), ('Período', ()), ('Servicio', ()),
+                                    ('Modalidad', ()), ('Estado', ()), ('Programa', ())), 170, 48, 112.5),
+    ('oferta', 'hecho_oferta', (('Período', ()), ('Hora', ()), ('Día de la\nsemana', ())), 90, 30, 90),
+)
+ALTO_DE_LA_ESTRELLA_MM = 96
+CAJA_DIMENSION_MM = (31, 11)
+CAJA_HECHO_MM = (38, 19)
+SEPARACION_DE_ROLES_MM = 6.5
+
+
+def _caja(ejes, x: float, y: float, ancho: float, alto: float, texto: str, *, hecho: bool, filas: int | None = None) -> None:
+    ejes.add_patch(Rectangle((x - ancho / 2, y - alto / 2), ancho, alto, facecolor=TINTA if hecho else 'white',
+                             edgecolor=TINTA, linewidth=1.3, zorder=2))
+    if hecho:
+        ejes.text(x, y + 2.6, texto, ha='center', va='center', fontsize=17, fontweight='bold', color='white', zorder=3)
+        ejes.text(x, y - 4.2, f'{filas:,}'.replace(',', '.') + ' filas', ha='center', va='center', fontsize=13.5,
+                  color=AMARILLO, zorder=3)
+    else:
+        ejes.text(x, y, texto, ha='center', va='center', fontsize=14 if '\n' in texto else 15, linespacing=0.95, zorder=3)
+
+
+def _lienzo_mm(ancho: float, alto: float):
+    figura = plt.figure(figsize=(ancho * MM, alto * MM))
+    ejes = figura.add_axes((0, 0, 1, 1))
+    ejes.set_xlim(0, ancho)
+    ejes.set_ylim(0, alto)
+    ejes.axis('off')
+    return figura, ejes
+
+
+def _relacion(ejes, origen: tuple[float, float], destino: tuple[float, float], roles: tuple[str, ...]) -> None:
+    """Una línea por rol, paralelas, con el nombre del rol sobre cada una."""
+    import math
+    (x0, y0), (x1, y1) = origen, destino
+    largo = math.hypot(x1 - x0, y1 - y0)
+    nx, ny = -(y1 - y0) / largo, (x1 - x0) / largo
+    for indice, rol in enumerate(roles or ('',)):
+        d = (indice - (len(roles or ('',)) - 1) / 2) * SEPARACION_DE_ROLES_MM
+        ejes.plot([x0 + nx * d, x1 + nx * d], [y0 + ny * d, y1 + ny * d], color='#8a8a8a', linewidth=1.3, zorder=1)
+        if rol:
+            t = 0.55
+            ejes.text(x0 + (x1 - x0) * t + nx * d, y0 + (y1 - y0) * t + ny * d, rol, ha='center', va='center',
+                      fontsize=11, color='#4a4a4a', zorder=3,
+                      bbox=dict(boxstyle='round,pad=0.12', facecolor='white', edgecolor='none'))
+
+
+def grafica_modelo_estrellas() -> None:
+    """Las tres estrellas de la Entrega 1 en SVG separados, para ponerlas lado a lado en el póster."""
+    import math
+    from e2_modelo_dimensional import filas_por_hecho
+    filas = filas_por_hecho()
+    for nombre, hecho, dimensiones, ancho, rx, giro in ESTRELLAS:
+        alto = ALTO_DE_LA_ESTRELLA_MM
+        figura, ejes = _lienzo_mm(ancho, alto)
+        cx = 70 if nombre == 'encuesta' else ancho / 2
+        cy = alto / 2
+        ry = alto / 2 - CAJA_DIMENSION_MM[1] / 2 - 2
+        for indice, (dimension, roles) in enumerate(dimensiones):
+            angulo = math.radians(giro) - 2 * math.pi * indice / len(dimensiones)
+            x, y = cx + rx * math.cos(angulo), cy + ry * math.sin(angulo)
+            _relacion(ejes, (cx, cy), (x, y), roles)
+            # Con roles, la caja alcanza todas las líneas: cada una llega a ella por separado.
+            alto_caja = max(CAJA_DIMENSION_MM[1], len(roles) * SEPARACION_DE_ROLES_MM + 4)
+            _caja(ejes, x, y, CAJA_DIMENSION_MM[0], alto_caja, dimension, hecho=False)
+        _caja(ejes, cx, cy, *CAJA_HECHO_MM, nombre, hecho=True, filas=filas[hecho])
+        if nombre == 'encuesta':
+            # El detalle de la encuesta: una respuesta por pregunta respondida, con su propia dimensión.
+            x_respuesta, y_pregunta = ancho - CAJA_HECHO_MM[0] / 2 - 1, alto - CAJA_DIMENSION_MM[1] / 2 - 4
+            ejes.annotate('', xy=(x_respuesta - CAJA_HECHO_MM[0] / 2, cy), xytext=(cx + CAJA_HECHO_MM[0] / 2, cy),
+                          arrowprops=dict(arrowstyle='-|>', color=TINTA, linewidth=1.6, mutation_scale=18))
+            ejes.text((cx + x_respuesta) / 2, cy + 2.2, '1 : N', ha='center', va='bottom', fontsize=12, color='#4a4a4a')
+            _caja(ejes, x_respuesta, cy, *CAJA_HECHO_MM, 'respuesta', hecho=True, filas=filas['hecho_respuesta'])
+            _relacion(ejes, (x_respuesta, cy), (x_respuesta, y_pregunta), ())
+            _caja(ejes, x_respuesta, y_pregunta, *CAJA_DIMENSION_MM, 'Pregunta', hecho=False)
+        guardar(figura, f'modelo_{nombre}')
+
+
 def main() -> None:
     for grafica in (grafica_grupales, grafica_aciertos_por_pregunta, grafica_costo,
                     grafica_analisis_entrega1, grafica_ocupacion_por_semestre, grafica_temas_por_nivel,
-                    grafica_chunking, grafica_indices):
+                    grafica_chunking, grafica_indices, grafica_modelo_estrellas):
         grafica()
         print(f'  {grafica.__name__}')
     recortes()

@@ -1,22 +1,26 @@
-"""Reservas de un día y temas que cada estudiante mencionó antes: la fuente del agente para R3.
+"""Reservas de un día y temas que mencionó antes quien reservó: la fuente del agente para R3.
+
+Todo sale del Gold de la Entrega 1: la reserva, el propósito (encuesta previa) y las
+encuestas anteriores del mismo estudiante, que se unen por `sk_estudiante`, una llave
+seudónima sin nombre, correo ni código. El agente identifica cada reserva por su hora;
+nunca recibe quién la hizo.
 
 Los comentarios de las encuestas son texto libre que puede identificar a estudiantes y
-tutores. Solo los lee el modelo local (Qwen3 en Ollama). Al agente le llegan un
-seudónimo, la hora, el propósito de la reserva (una de siete opciones de la encuesta
-previa) y los temas del curso que el modelo local encuentra en los comentarios.
+tutores. Solo los lee el modelo local (Qwen3 en Ollama) y al agente le llegan los temas
+del curso que encuentra en ellos. Por eso este módulo lee el Gold completo, que no sale del
+equipo, y no la copia del agente, que no tiene texto libre.
 """
 
-import csv
 import json
+import sqlite3
 import statistics
-from collections import defaultdict
 from functools import cache
 
-from config import DATA, MODELO_LOCAL, SILVER_RESERVAS
+from config import GOLD_ENTREGA1, MODELO_LOCAL
 from llm import cliente_local, generar
 
 SERVICIO_IP = 'ISIS-1221'
-ESTADOS_ATENDIDOS = {'Finalizada', 'Realizada', 'No asistió', 'En ejecución'}
+ESTADOS_ATENDIDOS = ('Finalizada', 'Realizada', 'No asistió', 'En ejecución')
 ENCUESTAS_ANTERIORES = 5
 
 PROPOSITO = 'pregunta_e70905bd9b1c'  # encuesta previa: «La mayoría del tiempo de la tutoría que estoy reservando lo usaré para»
@@ -25,7 +29,7 @@ COMENTARIOS = ('pregunta_8644ad182746', 'pregunta_16932259e848', 'pregunta_bfe04
 
 FECHA_DEMO = '2026-11-30'
 DEMO = [{
-    'estudiante': 'Pepito', 'hora': '10:00', 'proposito': 'Desarrollar un ejercicio en senecode',
+    'reserva': '10:00', 'proposito': 'Desarrollar un ejercicio en senecode',
     'comprension': ['2', '3'],
     'comentarios': ['Me confundo cuando hay varios if seguidos y no sé cuándo usar elif.',
                     'El tutor me mostró un ciclo for para contar letras pero no lo entendí.',
@@ -43,59 +47,71 @@ FORMATO_TEMAS = {'format': {
 }}
 
 
-def _leer_plata(nombre: str) -> list[dict]:
-    with (DATA / 'plata' / f'{nombre}.csv').open(encoding='utf-8') as entrada:
-        return list(csv.DictReader(entrada))
+def _respuestas(gold: sqlite3.Connection, encuestas: list[str], columnas: tuple[str, ...]) -> list[str]:
+    if not encuestas:
+        return []
+    marcas_e, marcas_c = ','.join('?' * len(encuestas)), ','.join('?' * len(columnas))
+    return [valor for valor, in gold.execute(
+        f"""SELECT r.valor_original FROM hecho_respuesta r JOIN dim_pregunta p USING (sk_pregunta)
+            WHERE r.id_encuesta IN ({marcas_e}) AND p.columna_plata IN ({marcas_c}) ORDER BY r.id_encuesta""",
+        (*encuestas, *columnas))]
 
 
 @cache
-def estudiantes_del_dia(fecha: str) -> tuple[dict, ...]:
-    """Un registro por estudiante con reserva de IP ese día; el código del estudiante se cambia por un seudónimo."""
+def reservas_con_historia(fecha: str) -> tuple[dict, ...]:
+    """Una entrada por reserva de IP atendida ese día, nombrada por su hora, con el propósito y la historia previa."""
     if fecha == FECHA_DEMO:
         return tuple(DEMO)
-    with SILVER_RESERVAS.open(encoding='utf-8') as entrada:
-        del_dia = [r for r in csv.DictReader(entrada)
-                   if r['fecha_inicio'][:10] == fecha and r['codigo_servicio'] == SERVICIO_IP and r['estado_reserva'] in ESTADOS_ATENDIDOS]
-    proposito = {e['id_reserva']: e[PROPOSITO] for e in _leer_plata('encuesta_previa_normal_ip')}
-    anteriores = defaultdict(list)
-    for nombre in ('encuesta_satisfaccion_normal', 'encuesta_satisfaccion_express'):
-        for e in _leer_plata(nombre):
-            if e['fecha_inicio'][:10] < fecha:
-                anteriores[e['codigo_usuario']].append(e)
-    estudiantes, vistos = [], set()
-    for reserva in sorted(del_dia, key=lambda r: r['fecha_inicio']):
-        if reserva['codigo_usuario'] in vistos:
-            continue
-        vistos.add(reserva['codigo_usuario'])
-        recientes = sorted(anteriores[reserva['codigo_usuario']], key=lambda e: e['fecha_inicio'])[-ENCUESTAS_ANTERIORES:]
-        estudiantes.append({
-            'estudiante': f'Estudiante {len(estudiantes) + 1}', 'hora': reserva['fecha_inicio'][11:16],
-            'proposito': proposito.get(reserva['id_reserva'], 'sin encuesta previa'),
-            'comprension': [e[COMPRENSION] for e in recientes if e.get(COMPRENSION, '').strip()],
-            'comentarios': [e[c] for e in recientes for c in COMENTARIOS if e.get(c, '').strip()],
-        })
-    return tuple(estudiantes)
+    gold = sqlite3.connect(f'file:{GOLD_ENTREGA1}?mode=ro', uri=True)
+    try:
+        del_dia = gold.execute(
+            f"""SELECT r.id_reserva, substr(r.fecha_inicio, 12, 5), r.sk_estudiante, r.fecha_inicio
+                FROM hecho_reserva r JOIN dim_servicio s USING (sk_servicio) JOIN dim_estado e USING (sk_estado)
+                WHERE substr(r.fecha_inicio, 1, 10) = ? AND s.codigo_servicio = ?
+                  AND e.estado_original IN ({','.join('?' * len(ESTADOS_ATENDIDOS))})
+                ORDER BY r.fecha_inicio, r.id_reserva""", (fecha, SERVICIO_IP, *ESTADOS_ATENDIDOS)).fetchall()
+        reservas, por_hora = [], {}
+        for id_reserva, hora, sk_estudiante, inicio in del_dia:
+            por_hora[hora] = por_hora.get(hora, 0) + 1
+            previa = [e for e, in gold.execute(
+                """SELECT e.id_encuesta FROM hecho_encuesta e JOIN dim_tipo_encuesta t USING (sk_tipo_encuesta)
+                   WHERE e.id_reserva = ? AND t.etapa = 'previa'""", (id_reserva,))]
+            anteriores = [e for e, in gold.execute(
+                """SELECT e.id_encuesta FROM hecho_encuesta e JOIN hecho_reserva r USING (id_reserva)
+                   JOIN dim_tipo_encuesta t USING (sk_tipo_encuesta)
+                   WHERE r.sk_estudiante = ? AND t.etapa = 'posterior' AND r.fecha_inicio < ?
+                   ORDER BY r.fecha_inicio DESC LIMIT ?""", (sk_estudiante, inicio[:10], ENCUESTAS_ANTERIORES))]
+            proposito = _respuestas(gold, previa, (PROPOSITO,))
+            reservas.append({
+                # Dos reservas a la misma hora se distinguen con un número: «10:00 (2)».
+                'reserva': hora if por_hora[hora] == 1 else f'{hora} ({por_hora[hora]})',
+                'proposito': proposito[0] if proposito else 'sin encuesta previa',
+                'comprension': _respuestas(gold, anteriores, (COMPRENSION,)),
+                'comentarios': [c for c in _respuestas(gold, anteriores, COMENTARIOS) if c.strip()],
+            })
+        return tuple(reservas)
+    finally:
+        gold.close()
 
 
 def reservas_del_dia(fecha: str) -> dict:
-    """Lo que el agente puede ver de las reservas de un día: sin comentarios ni códigos."""
+    """Lo que el agente puede ver de las reservas de un día: hora, propósito y cuántos comentarios hay, sin el texto."""
     return {'fecha': fecha, 'reservas': [
-        {'estudiante': e['estudiante'], 'hora': e['hora'], 'proposito': e['proposito'],
-         'comentarios_anteriores': len(e['comentarios'])}
-        for e in estudiantes_del_dia(fecha)]}
+        {'reserva': r['reserva'], 'proposito': r['proposito'], 'comentarios_anteriores': len(r['comentarios'])}
+        for r in reservas_con_historia(fecha)]}
 
 
-def temas_mencionados(fecha: str, estudiante: str) -> dict:
-    """Temas del curso que el estudiante mencionó en encuestas anteriores, extraídos por el modelo local."""
-    registro = next((e for e in estudiantes_del_dia(fecha) if e['estudiante'].lower() == estudiante.lower()), None)
+def temas_mencionados(fecha: str, reserva: str) -> dict:
+    """Temas del curso que quien tiene la reserva mencionó en encuestas anteriores, extraídos por el modelo local."""
+    registro = next((r for r in reservas_con_historia(fecha) if r['reserva'] == reserva), None)
     if registro is None:
-        return {'error': f'No hay una reserva de {estudiante} el {fecha}.'}
+        return {'error': f'No hay una reserva a las {reserva} el {fecha}.'}
     comprension = [int(c) for c in registro['comprension'] if c.isdigit()]
     temas = []
     if registro['comentarios']:
         respuesta = generar(cliente_local(), INSTRUCCIONES_TEMAS, '\n'.join(f'- {c}' for c in registro['comentarios']),
                             modelo=MODELO_LOCAL, text=FORMATO_TEMAS)
         temas = json.loads(respuesta.texto)['temas']
-    return {'estudiante': registro['estudiante'], 'temas_mencionados': temas,
+    return {'reserva': registro['reserva'], 'temas_mencionados': temas,
             'comprension_promedio_1_a_5': round(statistics.mean(comprension), 1) if comprension else None,
             'comentarios_leidos': len(registro['comentarios'])}

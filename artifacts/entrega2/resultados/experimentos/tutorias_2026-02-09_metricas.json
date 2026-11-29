@@ -1,14 +1,14 @@
 {
-  "estudiantes": 37,
-  "pidieron_temas_del_estudiante": 37,
+  "reservas": 38,
+  "pidieron_temas_del_estudiante": 38,
   "sin_respuesta_en_el_limite_de_pasos": 0,
   "respondieron_con_lista_de_temas": 37,
-  "cruzaron_reserva_y_documentos": 37,
-  "presentaciones_dentro_del_nivel": 106,
+  "cruzaron_reserva_y_documentos": 38,
+  "presentaciones_dentro_del_nivel": 105,
   "presentaciones_de_un_nivel_posterior": 0,
-  "pasos_mediana": 5,
-  "segundos_mediana": 6.77,
-  "costo_total_usd": 0.0239,
+  "pasos_mediana": 4.0,
+  "segundos_mediana": 7.35,
+  "costo_total_usd": 0.0269,
   "fecha": "2026-02-09",
   "nivel": 1
 }
