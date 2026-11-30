@@ -34,7 +34,8 @@ case "${1:-}" in
   iniciar)
     [ -d "$DATOS" ] || crear_cluster
     if ! "$BIN/pg_ctl" -D "$DATOS" status > /dev/null 2>&1; then
-      "$BIN/pg_ctl" -D "$DATOS" -l "$DATOS/postgres.log" \
+      # Sin LC_ALL válido, Postgres en macOS aborta con "postmaster became multithreaded".
+      LC_ALL="${LC_ALL:-en_US.UTF-8}" "$BIN/pg_ctl" -D "$DATOS" -l "$DATOS/postgres.log" \
         -o "-p $PUERTO -c listen_addresses=127.0.0.1" -w start > /dev/null
     fi
     PGPASSWORD="${POSTGRES_PASSWORD:-mine4214}" "$BIN/psql" -h 127.0.0.1 -p "$PUERTO" -U "$USUARIO" -d postgres -tAc \

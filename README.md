@@ -25,7 +25,6 @@ Todo vive en una sola estructura: `data/`, `docs/`, `src/`, `sql/`, `notebooks/`
     - [Pasos](#pasos)
   - [Datos de la Entrega 2](#datos-de-la-entrega-2)
   - [Decisiones de diseño](#decisiones-de-diseño)
-  - [Recompilar el informe y el póster](#recompilar-el-informe-y-el-póster)
 - [Estructura del repositorio](#estructura-del-repositorio)
 
 
@@ -244,25 +243,6 @@ Las trazas de los tres primeros intentos del caso 8 del agente, que el código a
 - **El agente consulta vistas, no las tablas del modelo dimensional.** Las vistas resuelven los joins y nombran las columnas de forma que el modelo escriba SQL correcto. La conexión es de solo lectura, admite una sola sentencia `SELECT` y corta las consultas largas.
 - **Los comentarios se procesan localmente.** La copia de la bodega excluye comentarios abiertos, el acceso a `dim_programa` está bloqueado y se omiten las portadas históricas con nombres y correos. R3 envía al agente seudónimos y temas extraídos por Qwen3. La instrucción prohíbe copiar nombres, pero la salida del modelo local no tiene una comprobación independiente de datos identificables.
 
-## Recompilar el informe y el póster
-
-Los comandos siguientes usan las figuras y tablas versionadas en `artifacts/entrega2/`; no requieren repetir las llamadas a los modelos. Para regenerar esos recursos se usa `python3 src/main.py --entrega 2 --solo update_documentation`, con los resultados, las fuentes y los servicios que consume ese paso.
-
-Para el informe se necesita XeLaTeX o Tectonic, pues utiliza `fontspec`. Desde la raíz del repositorio, con Tectonic y sus recursos ya descargados:
-
-```bash
-cd docs/entregables/e2_informe
-tectonic --only-cached --keep-logs informe.tex
-```
-
-Para el póster final, desde la raíz, se necesitan Chrome o Chromium y `pdfinfo`:
-
-```bash
-bash src/auxiliar/e2_exportar_poster.sh poster_corregido
-bash src/auxiliar/e2_medir_poster.sh poster_corregido
-```
-
-El primer comando genera `poster_corregido.pdf`, de una página de 70 × 100 cm. El segundo mide el espacio disponible en las columnas. Fuera de macOS, la variable `CHROME` debe indicar la ruta del navegador. Después de editar, conviene revisar visualmente ambos PDF para detectar recortes y referencias sin resolver.
 
 
 # Estructura del repositorio
